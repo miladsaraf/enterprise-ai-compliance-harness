@@ -17,12 +17,14 @@ FailMode = Literal["open", "closed"]
 RISK_ORDER: tuple[RiskLevel, ...] = ("minimal_risk", "limited_risk", "high_risk", "prohibited")
 SUPPORTED_LOCALES: tuple[str, ...] = ("de", "en", "fr")
 
-DEFAULT_FAIL_MODES: dict[str, FailMode] = {
+DEFAULT_FAIL_MODES: dict[RiskLevel, FailMode] = {
     "prohibited": "closed",
     "high_risk": "closed",
     "limited_risk": "open",
     "minimal_risk": "open",
 }
+
+DEFAULT_APPROVAL_RISKS: list[RiskLevel] = ["high_risk"]
 
 
 class ServiceConfig(BaseModel):
@@ -83,7 +85,7 @@ class HITLConfig(AdapterToggle):
     audit_path: str | None = "./data/approvals/audit.jsonl"
     timeout_seconds: float = Field(default=300.0, ge=0.0)
     poll_seconds: float = Field(default=0.2, gt=0.0)
-    approval_required_risks: list[RiskLevel] = Field(default_factory=lambda: ["high_risk"])
+    approval_required_risks: list[RiskLevel] = Field(default_factory=lambda: list(DEFAULT_APPROVAL_RISKS))
     signing_key_env: str | None = None
 
     @property
@@ -208,13 +210,13 @@ class PolicyConfig(BaseSettings):
 
     @field_validator("fail_mode_by_risk")
     @classmethod
-    def _complete_fail_modes(cls, value: dict[str, FailMode]) -> dict[str, FailMode]:
-        merged: dict[str, FailMode] = dict(DEFAULT_FAIL_MODES)
+    def _complete_fail_modes(cls, value: dict[RiskLevel, FailMode]) -> dict[RiskLevel, FailMode]:
+        merged: dict[RiskLevel, FailMode] = dict(DEFAULT_FAIL_MODES)
         merged.update(value)
         return merged
 
     @model_validator(mode="after")
-    def _validate_consistency(self) -> "PolicyConfig":
+    def _validate_consistency(self) -> PolicyConfig:
         if self.default_locale not in self.supported_locales:
             raise ValueError(f"default_locale '{self.default_locale}' is not in supported_locales")
         if self.default_risk_level == "prohibited":
@@ -256,7 +258,7 @@ class PolicyConfig(BaseSettings):
         return self.fail_mode_by_risk[risk_level]
 
     @classmethod
-    def load(cls, path: str | Path | None = None, overrides: dict[str, Any] | None = None) -> "PolicyConfig":
+    def load(cls, path: str | Path | None = None, overrides: dict[str, Any] | None = None) -> PolicyConfig:
         from compliance_harness.core.exceptions import ConfigError
 
         config_path = Path(path) if path is not None else Path(os.environ.get("AIH_CONFIG", "config.yaml"))

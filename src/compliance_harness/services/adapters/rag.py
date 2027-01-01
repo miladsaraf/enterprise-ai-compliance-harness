@@ -30,9 +30,9 @@ class RAGGroundingAdapter(OptionalAdapter):
         if self._gate is None and self._gate_error is None:
             module = self._require_module()
             try:
-                gate_cls = getattr(module, "RAGEvalGate")
+                gate_cls = module.RAGEvalGate
                 self._gate = gate_cls(min_score=self.min_score, require_citations=self.require_citations)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - surface any third-party init failure via adapter status
                 self._gate_error = f"{type(exc).__name__}: {exc}"
         if self._gate is None:
             from compliance_harness.core.exceptions import AdapterUnavailableError
@@ -43,7 +43,7 @@ class RAGGroundingAdapter(OptionalAdapter):
     def _probe(self, module: Any) -> str | None:
         try:
             self._gate_instance()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - includes AdapterUnavailableError for invalid config
             return str(exc) or None
         return None
 

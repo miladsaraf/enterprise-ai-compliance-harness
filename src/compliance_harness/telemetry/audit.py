@@ -49,7 +49,7 @@ def compute_event_hash(prev_hash: str, payload: Mapping[str, Any]) -> str:
 
 
 def compute_signature(signing_key: str, prev_hash: str, event_hash: str, payload: Mapping[str, Any]) -> str:
-    message = f"{prev_hash}|{event_hash}|{canonical_json(payload)}".encode("utf-8")
+    message = f"{prev_hash}|{event_hash}|{canonical_json(payload)}".encode()
     return hmac.new(signing_key.encode("utf-8"), message, hashlib.sha256).hexdigest()
 
 

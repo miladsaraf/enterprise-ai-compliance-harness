@@ -34,6 +34,27 @@ All five ecosystem packages are optional extras. The gateway detects at runtime 
 
 ## Architecture
 
+```mermaid
+flowchart TD
+    A["Client / Web Console / SDK"] --> B["POST /api/v1/chat/completions"]
+    B --> C["Locale negotiation (de / en / fr) + purpose resolution"]
+    C --> D{"Risk classification<br/>Art. 5 / Annex III / Art. 50"}
+    D -->|prohibited| E["403 block + audit event"]
+    D -->|limited / minimal| G["PII redaction (llm-pii-shield)"]
+    D -->|high_risk| F["Human approval gate (agent-approval, Art. 14)"]
+    F -->|pending / denied| X["202 pending or 403 denied + audit event"]
+    F -->|approved| G
+    G --> H["Upstream OpenAI-compatible model"]
+    H --> I["PII restoration in response"]
+    I --> J{"RAG chunks present?"}
+    J -->|yes| K["Grounding gate (rag-grounding-gate)"]
+    J -->|no| L["Art. 50 transparency disclosure"]
+    K -->|passed| L
+    K -->|failed| M["422 block + audit event"]
+    L --> N["Hash-chained audit record (SHA-256 / HMAC)"]
+    N --> O["OpenAI-compatible response + compliance block"]
+```
+
 ```text
 Client / Web Console / SDK
           │  OpenAI-compatible HTTP
@@ -85,7 +106,10 @@ Requirements: Python 3.12+, `uv`.
 ```bash
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -e ".[all]"
+source .venv/bin/activate
 ```
+
+With plain `pip` the install command is `pip install -e ".[all]"` (Python 3.12+).
 
 Optional extras:
 

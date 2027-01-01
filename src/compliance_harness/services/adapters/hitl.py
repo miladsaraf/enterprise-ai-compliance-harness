@@ -38,18 +38,18 @@ class HumanApprovalAdapter(OptionalAdapter):
         if self._gate is None and self._gate_error is None:
             module = self._require_module()
             try:
-                backend = getattr(module, "FileBackend")(self.directory, poll=self.poll_seconds)
+                backend = module.FileBackend(self.directory, poll=self.poll_seconds)
                 audit_path = self.audit_path or None
                 if audit_path:
                     Path(audit_path).parent.mkdir(parents=True, exist_ok=True)
-                gate_cls = getattr(module, "ApprovalGate")
+                gate_cls = module.ApprovalGate
                 self._gate = gate_cls(
                     backend,
                     audit_path=audit_path,
                     timeout=self.timeout_seconds,
                     signing_key=self.signing_key,
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - surface any third-party init failure via adapter status
                 self._gate_error = f"{type(exc).__name__}: {exc}"
         if self._gate is None:
             from compliance_harness.core.exceptions import AdapterUnavailableError
@@ -68,11 +68,11 @@ class HumanApprovalAdapter(OptionalAdapter):
         module = self._require_module()
         gate = self._gate_instance()
         try:
-            request = getattr(module, "Request")(action=action, args=dict(args), reason=reason)
+            request = module.Request(action=action, args=dict(args), reason=reason)
         except Exception as exc:
             raise self._execution_error(self.name, exc) from exc
-        timeout_exc = getattr(module, "ApprovalTimeout")
-        halted_exc = getattr(module, "ApprovalHalted")
+        timeout_exc = module.ApprovalTimeout
+        halted_exc = module.ApprovalHalted
         try:
             decision = gate.ask(request)
         except timeout_exc:

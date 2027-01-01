@@ -215,12 +215,14 @@ async def test_adapter_unavailable_fails_closed(tmp_path: Path) -> None:
     settings = make_settings(tmp_path, {"adapters": {"pii": {"region": "MARS", "fail_mode": "closed"}}})
     upstream = FakeUpstream()
     app = create_app(settings, upstream_transport=httpx.MockTransport(upstream.handler))
-    async with app.router.lifespan_context(app):
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://harness.test") as client:
-            response = await client.post(
-                "/api/v1/chat/completions",
-                json={"messages": [{"role": "user", "content": "Hello there"}], "metadata": {"locale": "en"}},
-            )
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://harness.test") as client,
+    ):
+        response = await client.post(
+            "/api/v1/chat/completions",
+            json={"messages": [{"role": "user", "content": "Hello there"}], "metadata": {"locale": "en"}},
+        )
     assert response.status_code == 503
     body = response.json()
     assert body["error"]["code"] == "adapter_unavailable"
@@ -237,12 +239,14 @@ async def test_adapter_unavailable_fails_open(tmp_path: Path) -> None:
     settings = make_settings(tmp_path, {"adapters": {"pii": {"region": "MARS", "fail_mode": "open"}}})
     upstream = FakeUpstream()
     app = create_app(settings, upstream_transport=httpx.MockTransport(upstream.handler))
-    async with app.router.lifespan_context(app):
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://harness.test") as client:
-            response = await client.post(
-                "/api/v1/chat/completions",
-                json={"messages": [{"role": "user", "content": "Hello there"}]},
-            )
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://harness.test") as client,
+    ):
+        response = await client.post(
+            "/api/v1/chat/completions",
+            json={"messages": [{"role": "user", "content": "Hello there"}]},
+        )
     assert response.status_code == 200, response.text
     compliance = response.json()["compliance"]
     assert compliance["pii_redaction_count"] == 0
@@ -321,7 +325,9 @@ def test_sdk_roundtrip(tmp_path: Path) -> None:
 async def _health(settings) -> dict:
     upstream = FakeUpstream()
     app = create_app(settings, upstream_transport=httpx.MockTransport(upstream.handler))
-    async with app.router.lifespan_context(app):
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://harness.test") as client:
-            response = await client.get("/api/v1/health")
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://harness.test") as client,
+    ):
+        response = await client.get("/api/v1/health")
     return response.json()

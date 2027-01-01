@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-from typing import Any
-
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 
 from compliance_harness import __version__
-from compliance_harness.api.deps import get_container
+from compliance_harness.api.deps import Container
 from compliance_harness.core.models import AdapterStatusModel, HealthResponse
 
 router = APIRouter(prefix="/api/v1", tags=["health"])
@@ -16,7 +14,7 @@ router = APIRouter(prefix="/api/v1", tags=["health"])
     response_model=HealthResponse,
     summary="Service health, policy hash and live adapter matrix",
 )
-async def health(container: Any = Depends(get_container)) -> HealthResponse:
+async def health(container: Container) -> HealthResponse:
     statuses = [AdapterStatusModel(**status.to_dict()) for status in container.adapters.statuses()]
     return HealthResponse(
         status="ok",

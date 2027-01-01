@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, Self
 
 import httpx
 
@@ -96,7 +96,7 @@ class ComplianceGateway:
         if self._owns_client:
             self._client.close()
 
-    def __enter__(self) -> "ComplianceGateway":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *exc_info: object) -> None:

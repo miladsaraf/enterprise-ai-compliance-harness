@@ -23,9 +23,9 @@ class PIIShieldAdapter(OptionalAdapter):
         if self._shield is None and self._shield_error is None:
             module = self._require_module()
             try:
-                shield_cls = getattr(module, "Shield")
+                shield_cls = module.Shield
                 self._shield = shield_cls.for_region(self.region)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - surface any third-party init failure via adapter status
                 self._shield_error = f"{type(exc).__name__}: {exc}"
         if self._shield is None:
             from compliance_harness.core.exceptions import AdapterUnavailableError
@@ -36,7 +36,7 @@ class PIIShieldAdapter(OptionalAdapter):
     def _probe(self, module: Any) -> str | None:
         try:
             self._shield_instance()
-        except Exception as exc:  # includes AdapterUnavailableError for invalid regions
+        except Exception as exc:  # noqa: BLE001 - includes AdapterUnavailableError for invalid regions
             return str(exc) or None
         return None
 

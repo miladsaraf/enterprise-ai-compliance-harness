@@ -7,7 +7,7 @@ from sqlalchemy import update
 
 from compliance_harness.db.database import Database
 from compliance_harness.db.tables import AuditEvent
-from compliance_harness.telemetry.audit import AuditLog, GENESIS_HASH
+from compliance_harness.telemetry.audit import GENESIS_HASH, AuditLog
 
 
 async def _make_log(tmp_path: Path, signing_key: str | None = None) -> tuple[Database, AuditLog]:

@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from compliance_harness.api.deps import get_container
+from compliance_harness.api.deps import Container
 from compliance_harness.core.exceptions import InvalidRequestError
 from compliance_harness.core.models import ChatCompletionRequest, ChatCompletionResponse, ErrorResponse
 from compliance_harness.core.transparency import TransparencyService
@@ -30,7 +29,7 @@ router = APIRouter(prefix="/api/v1", tags=["gateway"])
 async def chat_completions(
     payload: ChatCompletionRequest,
     request: Request,
-    container: Any = Depends(get_container),
+    container: Container,
 ) -> JSONResponse:
     explicit_locale = (payload.metadata.locale if payload.metadata else None) or request.headers.get("x-ai-locale")
     locale = container.translator.negotiate(request.headers.get("accept-language"), explicit_locale)

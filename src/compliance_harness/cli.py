@@ -2,7 +2,7 @@ import asyncio
 import json
 import os
 from pathlib import Path
-from typing import NoReturn, Optional
+from typing import Annotated, NoReturn
 
 import typer
 
@@ -29,13 +29,10 @@ app.add_typer(audit_app, name="audit")
 @app.callback()
 def root(
     ctx: typer.Context,
-    config: Optional[Path] = typer.Option(
-        None,
-        "--config",
-        "-c",
-        envvar="AIH_CONFIG",
-        help="Path to config.yaml (default: ./config.yaml).",
-    ),
+    config: Annotated[
+        Path | None,
+        typer.Option("--config", "-c", envvar="AIH_CONFIG", help="Path to config.yaml (default: ./config.yaml)."),
+    ] = None,
 ) -> None:
     ctx.obj = {"config_path": str(config) if config else None}
 
@@ -87,9 +84,9 @@ def _adapter_state(installed: bool, available: bool) -> str:
 @app.command()
 def serve(
     ctx: typer.Context,
-    host: Optional[str] = typer.Option(None, help="Bind host (default from config)."),
-    port: Optional[int] = typer.Option(None, help="Bind port (default from config)."),
-    reload: bool = typer.Option(False, "--reload", help="Reload on code changes (development only)."),
+    host: Annotated[str | None, typer.Option(help="Bind host (default from config).")] = None,
+    port: Annotated[int | None, typer.Option(help="Bind port (default from config).")] = None,
+    reload: Annotated[bool, typer.Option("--reload", help="Reload on code changes (development only).")] = False,
 ) -> None:
     """Start the OpenAI-compatible compliance gateway."""
     import uvicorn
@@ -139,8 +136,8 @@ def check_config(ctx: typer.Context) -> None:
 @app.command()
 def inspect(
     ctx: typer.Context,
-    text: Optional[str] = typer.Argument(None, help="Optional prompt text to classify."),
-    json_output: bool = typer.Option(False, "--json", help="Emit JSON."),
+    text: Annotated[str | None, typer.Argument(help="Optional prompt text to classify.")] = None,
+    json_output: Annotated[bool, typer.Option("--json", help="Emit JSON.")] = False,
 ) -> None:
     """Inspect the active policy and adapters, or classify a prompt against the risk rules."""
     settings = _load_settings(ctx)
@@ -160,6 +157,7 @@ def inspect(
         return
 
     registry = build_adapters(settings)
+    purposes = [purpose.id for purpose in settings.purposes]
     payload = {
         "policy_hash": settings.policy_hash,
         "default_locale": settings.default_locale,
@@ -167,7 +165,7 @@ def inspect(
         "default_risk_level": settings.default_risk_level,
         "fail_mode_by_risk": settings.fail_mode_by_risk,
         "rules": len(settings.rules),
-        "purposes": [purpose.id for purpose in settings.purposes],
+        "purposes": purposes,
         "adapters": [status.to_dict() for status in registry.statuses()],
     }
     if json_output:
@@ -177,7 +175,7 @@ def inspect(
     typer.echo(f"locales: {', '.join(settings.supported_locales)} (default: {settings.default_locale})")
     typer.echo(f"default_risk_level: {settings.default_risk_level}")
     typer.echo(f"fail_mode_by_risk: {json.dumps(settings.fail_mode_by_risk, sort_keys=True)}")
-    typer.echo(f"rules: {len(settings.rules)} | purposes: {', '.join(payload['purposes'])}")  # type: ignore[arg-type]
+    typer.echo(f"rules: {len(settings.rules)} | purposes: {', '.join(purposes)}")
     for status in registry.statuses():
         state = _adapter_state(status.installed, status.available)
         typer.echo(f"adapter {status.name}: {state} (version={status.version or '-'}, fail_mode={status.fail_mode})")
@@ -186,8 +184,11 @@ def inspect(
 @app.command("export-register")
 def export_register(
     ctx: typer.Context,
-    output: Optional[Path] = typer.Option(None, "--output", "-o", help="Write the register JSON to this file."),
-    locale: Optional[str] = typer.Option(None, "--locale", help="Locale: de, en or fr."),
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Write the register JSON to this file."),
+    ] = None,
+    locale: Annotated[str | None, typer.Option("--locale", help="Locale: de, en or fr.")] = None,
 ) -> None:
     """Export the Art. 49 / Art. 6(3) purpose register as JSON."""
     settings = _load_settings(ctx)
@@ -216,7 +217,7 @@ async def _verify_audit(settings: PolicyConfig) -> AuditVerification:
 @audit_app.command("verify")
 def audit_verify(
     ctx: typer.Context,
-    json_output: bool = typer.Option(False, "--json", help="Emit JSON."),
+    json_output: Annotated[bool, typer.Option("--json", help="Emit JSON.")] = False,
 ) -> None:
     """Verify the SHA-256 hash chain of the audit database."""
     settings = _load_settings(ctx)

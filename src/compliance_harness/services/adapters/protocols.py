@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
-import importlib.metadata as metadata
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
+from importlib import metadata
 from types import ModuleType
 from typing import Any, ClassVar, Literal, Protocol
 
@@ -114,7 +114,7 @@ class OptionalAdapter:
             return None
         try:
             self._module = importlib.import_module(self.import_name)
-        except Exception as exc:  # a broken install must not crash the gateway
+        except Exception as exc:  # noqa: BLE001 - a broken third-party install must not crash the gateway
             self._load_error = f"{type(exc).__name__}: {exc}"
             self._module = None
         return self._module
@@ -141,7 +141,7 @@ class OptionalAdapter:
         installed = module is not None
         version: str | None = None
         detail = self._load_error
-        if installed:
+        if module is not None:
             version = self._version(module)
             if not self.enabled:
                 detail = "adapter disabled in config.yaml"

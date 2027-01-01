@@ -1,11 +1,10 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 
-from compliance_harness.api.deps import get_container
+from compliance_harness.api.deps import Container
 from compliance_harness.config import PolicyConfig
 from compliance_harness.core.models import PurposeRegisterEntry, PurposeRegisterResponse
 from compliance_harness.i18n import Translator
@@ -48,6 +47,6 @@ def build_purpose_register(
     response_model=PurposeRegisterResponse,
     summary="Purpose register for Art. 49 / Art. 6(3) documentation",
 )
-async def purposes(request: Request, locale: str | None = None, container: Any = Depends(get_container)) -> PurposeRegisterResponse:
+async def purposes(request: Request, container: Container, locale: str | None = None) -> PurposeRegisterResponse:
     negotiated = container.translator.negotiate(request.headers.get("accept-language"), locale)
     return build_purpose_register(container.settings, container.translator, negotiated)

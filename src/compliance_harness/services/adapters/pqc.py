@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from compliance_harness.services.adapters.protocols import OptionalAdapter
 
@@ -36,5 +36,5 @@ class PQCCBOMAdapter(OptionalAdapter):
             cbom = module.build_cyclonedx_cbom(report)
         except Exception as exc:
             raise self._execution_error(self.name, exc) from exc
-        report_data = dataclasses.asdict(report) if dataclasses.is_dataclass(report) else report
+        report_data = dataclasses.asdict(cast(Any, report)) if dataclasses.is_dataclass(report) else report
         return {"root": str(target), "report": report_data, "cbom": cbom}
