@@ -5,6 +5,7 @@
 [![CI](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml)
 [![Release](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/release.yml/badge.svg)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/releases/latest)
 [![Docs](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/docs.yml/badge.svg)](https://miladsaraf.github.io/enterprise-ai-compliance-harness/)
+[![PyPI](https://img.shields.io/pypi/v/enterprise-ai-compliance-harness)](https://pypi.org/project/enterprise-ai-compliance-harness/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-1f3a5f.svg)](https://www.python.org/)
 [![GHCR](https://img.shields.io/badge/GHCR-ghcr.io%2Fmiladsaraf%2Fenterprise--ai--compliance--harness-2496ed?logo=github)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/pkgs/container/enterprise-ai-compliance-harness)
@@ -20,6 +21,9 @@ L'harness si colloca davanti a qualsiasi endpoint di modello compatibile OpenAI 
 ## Avvio rapido
 
 ```bash
+# Installazione (versione PyPI)
+pip install enterprise-ai-compliance-harness
+
 # Locale (Python 3.12+, uv)
 uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[all]"
 export OPENAI_API_KEY=sk-... UPSTREAM_BASE_URL=https://api.openai.com/v1
