@@ -21,8 +21,9 @@ jobs:
           python-version: "3.12"
           enable-cache: true
 
-      - name: Create virtual environment
-        run: uv venv --python 3.12 .venv
+      - name: Ensure virtual environment
+        # setup-uv may already create .venv; --clear makes the step idempotent either way.
+        run: uv venv --python 3.12 --clear .venv
 
       - name: Install project with all extras
         run: uv pip install --python .venv/bin/python -e ".[all,dev]"
