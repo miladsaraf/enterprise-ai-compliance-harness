@@ -1,0 +1,22 @@
+errors:
+  prohibited: "The request was blocked: prohibited practice under Art. 5 Regulation (EU) 2024/1689 ({rule_ids})."
+  purpose_unknown: "Purpose '{purpose_id}' is not registered in the purpose register (Art. 49 / Art. 6(3))."
+  invalid_request: "Invalid request: {detail}"
+  stream_not_supported: "Streaming is not supported. Set 'stream' to false."
+  approval_pending: "The request requires human approval (Art. 14). Approval ID: {approval_id}."
+  approval_denied: "The human approval was denied."
+  grounding_failed: "The answer failed the grounding gate (score {score})."
+  adapter_unavailable: "Adapter '{adapter}' (package {package}) is not available. Fail-closed mode blocked the request."
+  adapter_failed: "Adapter '{adapter}' reported an error ({detail}). Fail-closed mode blocked the request."
+  upstream_failed: "The upstream model is not reachable ({detail})."
+  audit_failed: "The audit log could not be written. The request was blocked."
+  config_invalid: "Invalid configuration: {detail}"
+  internal_error: "Internal server error."
+
+register:
+  title: "Register of AI Purposes"
+  regulation: "Regulation (EU) 2024/1689 (AI Act), Art. 6(3) and Art. 49"
+
+audit:
+  valid: "The audit chain is valid."
+  invalid: "The audit chain is invalid (sequence {seq}: {detail})."

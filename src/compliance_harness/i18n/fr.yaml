@@ -1,0 +1,22 @@
+errors:
+  prohibited: "La requête a été bloquée : pratique interdite au titre de l'art. 5 du règlement (UE) 2024/1689 ({rule_ids})."
+  purpose_unknown: "La finalité '{purpose_id}' n'est pas enregistrée dans le registre des finalités (art. 49 / art. 6, par. 3)."
+  invalid_request: "Requête invalide : {detail}"
+  stream_not_supported: "Le streaming n'est pas pris en charge. Définissez 'stream' sur false."
+  approval_pending: "La requête nécessite une validation humaine (art. 14). ID de validation : {approval_id}."
+  approval_denied: "La validation humaine a été refusée."
+  grounding_failed: "La réponse n'a pas passé le contrôle d'ancrage (score {score})."
+  adapter_unavailable: "L'adaptateur '{adapter}' (paquet {package}) n'est pas disponible. Le mode fail-closed a bloqué la requête."
+  adapter_failed: "L'adaptateur '{adapter}' a signalé une erreur ({detail}). Le mode fail-closed a bloqué la requête."
+  upstream_failed: "Le modèle en amont n'est pas joignable ({detail})."
+  audit_failed: "Le journal d'audit n'a pas pu être écrit. La requête a été bloquée."
+  config_invalid: "Configuration invalide : {detail}"
+  internal_error: "Erreur interne du serveur."
+
+register:
+  title: "Registre des finalités des systèmes d'IA"
+  regulation: "Règlement (UE) 2024/1689 (règlement sur l'IA), art. 6, par. 3 et art. 49"
+
+audit:
+  valid: "La chaîne d'audit est valide."
+  invalid: "La chaîne d'audit est invalide (séquence {seq} : {detail})."

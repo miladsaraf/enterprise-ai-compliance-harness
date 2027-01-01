@@ -1,0 +1,221 @@
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import hmac
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+import structlog
+from opentelemetry import trace
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from compliance_harness.core.exceptions import AuditIntegrityError
+from compliance_harness.db.tables import AuditEvent
+
+GENESIS_HASH = "0" * 64
+
+_MAX_APPEND_ATTEMPTS = 5
+
+
+def configure_logging(level: str = "INFO") -> None:
+    import logging
+
+    logging.basicConfig(level=getattr(logging, level.upper(), logging.INFO), format="%(message)s")
+    structlog.configure(
+        processors=[
+            structlog.contextvars.merge_contextvars,
+            structlog.processors.add_log_level,
+            structlog.processors.TimeStamper(fmt="iso", utc=True),
+            structlog.processors.JSONRenderer(),
+        ],
+        wrapper_class=structlog.make_filtering_bound_logger(getattr(logging, level.upper(), logging.INFO)),
+        logger_factory=structlog.PrintLoggerFactory(),
+        cache_logger_on_first_use=True,
+    )
+
+
+def canonical_json(payload: Mapping[str, Any]) -> str:
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+
+
+def compute_event_hash(prev_hash: str, payload: Mapping[str, Any]) -> str:
+    return hashlib.sha256((prev_hash + canonical_json(payload)).encode("utf-8")).hexdigest()
+
+
+def compute_signature(signing_key: str, prev_hash: str, event_hash: str, payload: Mapping[str, Any]) -> str:
+    message = f"{prev_hash}|{event_hash}|{canonical_json(payload)}".encode("utf-8")
+    return hmac.new(signing_key.encode("utf-8"), message, hashlib.sha256).hexdigest()
+
+
+@dataclass(frozen=True, slots=True)
+class AuditRecord:
+    seq: int
+    event_hash: str
+    prev_hash: str
+    signature: str | None
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class AuditVerification:
+    valid: bool
+    event_count: int
+    head_hash: str
+    signature_mode: str
+    broken_at_seq: int | None = None
+    detail: str | None = None
+
+
+class AuditLog:
+    """Concurrency-safe, append-only SHA-256 hash chain (optional HMAC signatures).
+
+    Appends are serialised through an asyncio lock and a unique sequence constraint. The lock spans
+    the read-tail and insert transaction so two concurrent writers cannot fork the chain.
+    """
+
+    def __init__(
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        *,
+        signing_key: str | None = None,
+        enabled: bool = True,
+    ) -> None:
+        self._sessions = session_factory
+        self._signing_key = signing_key
+        self.enabled = enabled
+        self._lock = asyncio.Lock()
+        self._logger = structlog.get_logger("compliance_harness.audit")
+        self._tracer = trace.get_tracer("compliance_harness.audit")
+
+    @property
+    def signature_mode(self) -> str:
+        return "hmac-sha256" if self._signing_key else "sha256"
+
+    async def append(
+        self,
+        event_type: str,
+        payload: Mapping[str, Any],
+        *,
+        request_id: str | None = None,
+        locale: str | None = None,
+        risk_level: str | None = None,
+    ) -> AuditRecord | None:
+        if not self.enabled:
+            return None
+        # Round-trip through JSON so the stored bytes and the hashed bytes are identical.
+        normalized: dict[str, Any] = json.loads(canonical_json(payload))
+        async with self._lock:
+            with self._tracer.start_as_current_span("audit.append") as span:
+                span.set_attribute("audit.event_type", event_type)
+                if request_id:
+                    span.set_attribute("audit.request_id", request_id)
+                last_error: IntegrityError | None = None
+                for attempt in range(_MAX_APPEND_ATTEMPTS):
+                    try:
+                        record = await self._append_once(
+                            event_type,
+                            normalized,
+                            request_id=request_id,
+                            locale=locale,
+                            risk_level=risk_level,
+                        )
+                        break
+                    except IntegrityError as exc:
+                        last_error = exc
+                        await asyncio.sleep(0.01 * (attempt + 1))
+                else:
+                    raise AuditIntegrityError(
+                        details={"event_type": event_type, "detail": f"sequence conflict: {last_error}"}
+                    ) from last_error
+        self._logger.info(
+            "audit_appended",
+            event_type=event_type,
+            seq=record.seq,
+            event_hash=record.event_hash,
+            request_id=request_id,
+        )
+        return record
+
+    async def _append_once(
+        self,
+        event_type: str,
+        payload: Mapping[str, Any],
+        *,
+        request_id: str | None,
+        locale: str | None,
+        risk_level: str | None,
+    ) -> AuditRecord:
+        async with self._sessions() as session:
+            tail = (
+                await session.execute(select(AuditEvent).order_by(AuditEvent.seq.desc()).limit(1))
+            ).scalar_one_or_none()
+            prev_hash = tail.event_hash if tail is not None else GENESIS_HASH
+            seq = tail.seq + 1 if tail is not None else 1
+            event_hash = compute_event_hash(prev_hash, payload)
+            signature = (
+                compute_signature(self._signing_key, prev_hash, event_hash, payload)
+                if self._signing_key
+                else None
+            )
+            created_at = datetime.now(UTC)
+            row = AuditEvent(
+                seq=seq,
+                created_at=created_at,
+                event_type=event_type,
+                request_id=request_id,
+                locale=locale,
+                risk_level=risk_level,
+                payload=dict(payload),
+                prev_hash=prev_hash,
+                event_hash=event_hash,
+                signature=signature,
+            )
+            session.add(row)
+            await session.commit()
+            return AuditRecord(seq=seq, event_hash=event_hash, prev_hash=prev_hash, signature=signature, created_at=created_at)
+
+    async def verify(self) -> AuditVerification:
+        async with self._sessions() as session:
+            rows = (
+                await session.execute(select(AuditEvent).order_by(AuditEvent.seq.asc()))
+            ).scalars().all()
+        previous_hash = GENESIS_HASH
+        expected_seq = 1
+        for row in rows:
+            payload = row.payload if isinstance(row.payload, dict) else json.loads(row.payload)
+            if row.seq != expected_seq:
+                return self._invalid(len(rows), row.event_hash, row.seq, "sequence gap")
+            if row.prev_hash != previous_hash:
+                return self._invalid(len(rows), row.event_hash, row.seq, "previous hash mismatch")
+            if compute_event_hash(row.prev_hash, payload) != row.event_hash:
+                return self._invalid(len(rows), row.event_hash, row.seq, "event hash mismatch")
+            if self._signing_key:
+                expected_signature = compute_signature(self._signing_key, row.prev_hash, row.event_hash, payload)
+                if not hmac.compare_digest(row.signature or "", expected_signature):
+                    return self._invalid(len(rows), row.event_hash, row.seq, "signature mismatch")
+            previous_hash = row.event_hash
+            expected_seq += 1
+        head_hash = rows[-1].event_hash if rows else GENESIS_HASH
+        return AuditVerification(
+            valid=True,
+            event_count=len(rows),
+            head_hash=head_hash,
+            signature_mode=self.signature_mode,
+        )
+
+    def _invalid(self, count: int, head_hash: str, seq: int, detail: str) -> AuditVerification:
+        self._logger.warning("audit_verification_failed", seq=seq, detail=detail)
+        return AuditVerification(
+            valid=False,
+            event_count=count,
+            head_hash=head_hash,
+            signature_mode=self.signature_mode,
+            broken_at_seq=seq,
+            detail=detail,
+        )

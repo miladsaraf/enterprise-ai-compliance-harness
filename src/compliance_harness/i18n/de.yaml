@@ -1,0 +1,22 @@
+errors:
+  prohibited: "Die Anfrage wurde blockiert: verbotene Praktik nach Art. 5 Verordnung (EU) 2024/1689 ({rule_ids})."
+  purpose_unknown: "Der Zweck '{purpose_id}' ist nicht im Zweckverzeichnis registriert (Art. 49 / Art. 6(3))."
+  invalid_request: "Ungültige Anfrage: {detail}"
+  stream_not_supported: "Streaming wird nicht unterstützt. Setzen Sie 'stream' auf false."
+  approval_pending: "Die Anfrage erfordert eine menschliche Freigabe (Art. 14). Freigabe-ID: {approval_id}."
+  approval_denied: "Die menschliche Freigabe wurde abgelehnt."
+  grounding_failed: "Die Antwort hat das Grounding-Gate nicht bestanden (Score {score})."
+  adapter_unavailable: "Der Adapter '{adapter}' (Paket {package}) ist nicht verfügbar. Fail-Closed-Modus blockiert die Anfrage."
+  adapter_failed: "Der Adapter '{adapter}' meldete einen Fehler ({detail}). Fail-Closed-Modus blockiert die Anfrage."
+  upstream_failed: "Das vorgeschaltete Modell ist nicht erreichbar ({detail})."
+  audit_failed: "Das Audit-Protokoll konnte nicht geschrieben werden. Die Anfrage wurde blockiert."
+  config_invalid: "Ungültige Konfiguration: {detail}"
+  internal_error: "Interner Serverfehler."
+
+register:
+  title: "Verzeichnis der KI-Verwendungszwecke"
+  regulation: "Verordnung (EU) 2024/1689 (KI-Verordnung), Art. 6(3) und Art. 49"
+
+audit:
+  valid: "Die Audit-Kette ist gültig."
+  invalid: "Die Audit-Kette ist ungültig (Sequenz {seq}: {detail})."
