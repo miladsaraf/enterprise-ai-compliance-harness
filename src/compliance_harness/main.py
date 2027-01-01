@@ -10,7 +10,8 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -33,7 +34,7 @@ from compliance_harness.services.approvals import ApprovalService
 from compliance_harness.services.pii_shield import PIIShieldService
 from compliance_harness.services.router import ComplianceRouter, UpstreamClient
 from compliance_harness.services.tools import ToolGovernanceService
-from compliance_harness.telemetry.audit import AuditLog, configure_logging
+from compliance_harness.telemetry.audit import AuditLog, configure_logging, setup_tracing
 
 _DEFAULT_TRANSLATOR = Translator()
 
@@ -180,6 +181,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> Any:
         configure_logging(app.state.container.settings.service.log_level)
+        setup_tracing("enterprise-ai-compliance-harness")
         await app.state.container.database.init()
         try:
             yield
@@ -264,6 +266,14 @@ def create_app(
     app.include_router(approvals_routes.router)
     app.include_router(tools_routes.router)
     app.include_router(reports_routes.router)
+
+    console_dir = Path(__file__).resolve().parent / "console"
+    app.mount("/console", StaticFiles(directory=console_dir, html=True), name="console")
+
+    @app.get("/", include_in_schema=False)
+    async def root_redirect() -> RedirectResponse:
+        return RedirectResponse(url="/console/", status_code=307)
+
     return app
 
 

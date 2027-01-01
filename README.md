@@ -1,34 +1,36 @@
 # Enterprise AI Compliance Harness
 
-**Runtime enforcement and evidence layer for the EU AI Act (Regulation (EU) 2024/1689) and GDPR.**
+[![CI](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-1f3a5f.svg)](https://www.python.org/)
 
-`enterprise-ai-compliance-harness` sits in front of any OpenAI-compatible model endpoint and enforces AI Act obligations in the request path. Every chat completion goes through risk classification, prohibited-practice blocking, human approval for high-risk use, reversible PII redaction, grounding gates for RAG answers, transparency disclosure and an immutable hash-chained audit record.
+**Self-hosted EU AI Act (Regulation (EU) 2024/1689) and GDPR runtime compliance gateway.**
+OpenAI-compatible API, CLI, Python SDK, European Web Console and a verifiable hash-chained audit trail.
 
-It is built for platform, security and compliance teams that need technical controls and verifiable evidence, not slideware.
+The harness sits in front of any OpenAI-compatible model endpoint and enforces AI Act obligations inside the request path: prohibited-practice blocking, human approval for high-risk use, reversible PII redaction, RAG grounding gates, tool-call governance, transparency disclosure and an append-only audit chain. Compliance teams get runtime controls and evidence; legal teams keep their own counsel.
 
-> **Disclaimer:** This software is a technical runtime enforcement and evidence layer. It is **not** legal advice, a legal opinion, or a regulatory certification. Risk classifications, rules and purpose metadata in `config.yaml` are configurable engineering defaults. Qualified legal counsel remains responsible for conformity assessments, DPIA decisions and regulatory filings.
+> **Disclaimer:** This software is a technical runtime enforcement and evidence layer. It is **not** legal advice, a legal opinion, or a regulatory certification. Risk rules, purposes, tool policies and disclosures in `config.yaml` are configurable engineering defaults. Qualified legal counsel remains responsible for conformity assessments, DPIA decisions and regulatory filings.
 
 ---
 
-## Milestone 1 scope
+## What is in v0.3.0
 
-| Capability | Status |
+| Area | Capability |
 | --- | --- |
-| OpenAI-compatible gateway (`POST /api/v1/chat/completions`) | Implemented |
-| Deterministic EU AI Act risk classifier (Art. 5, Annex I/III, Art. 50) | Implemented |
-| Purpose register (Art. 49 / Art. 6(3)) + DPIA and oversight flags | Implemented |
-| Reversible PII redaction before inference and restoration after (GDPR Art. 25/32) | Implemented via `llm-pii-shield` |
-| RAG grounding, citation and prompt-injection gate | Implemented via `rag-grounding-gate` |
-| Human-in-the-loop approval gate and emergency halt (Art. 14) | Implemented via `agent-approval` |
-| Cryptographic inventory / CycloneDX CBOM evidence | Implemented via `pqc-cbom-scan` |
-| Local edge runtime profile and stack detection | Implemented via `llm-edge-runtime` |
-| Hash-chained audit log with optional HMAC signatures and `/api/v1/audit/verify` | Implemented |
-| Typer CLI (`ai-harness`), Python SDK (`ComplianceGateway`, `PolicyConfig`) | Implemented |
-| Localization `de` / `en` / `fr` with locale negotiation | Implemented |
-| CORS + OpenAPI + localized error payloads for the European Web Console | Ready |
-| Web Console UI (Milestone 3) | Not in this milestone |
+| Gateway | `POST /api/v1/chat/completions`, OpenAI-compatible, localized `compliance` block and headers |
+| Risk classifier | Deterministic Art. 5 (prohibited), Annex I/III (high-risk) and Art. 50 (limited-risk) rules |
+| Human oversight | Persistent approval queue (`/api/v1/approvals`), `agent-approval` gate, `APPROVED`/`REJECTED` audit events |
+| PII protection | Reversible redaction before inference (`llm-pii-shield`), restoration after inference; hash-only audit records by default |
+| RAG gate | Grounding, citation and prompt-injection checks (`rag-grounding-gate`) |
+| Tool governance | `POST /api/v1/tools/evaluate` returns `ALLOW`, `BLOCK` or `REQUIRE_APPROVAL`; arguments are redacted before storage |
+| Evidence | Annex IV-style inventory, hash-only audit export, CycloneDX CBOM (`pqc-cbom-scan`), audit chain verifier |
+| Console | Minimal European Web Console at `/console` with `DE`/`EN`/`FR`, light/dark, wired to live endpoints |
+| Audit | Concurrency-safe SHA-256 hash chain with optional HMAC signatures |
+| Interfaces | Typer CLI (`ai-harness`), Python SDK (`ComplianceGateway`, `PolicyConfig`) |
+| Ops | Multi-stage `Dockerfile`, `docker-compose.yml` (app + PostgreSQL 16 + OpenTelemetry Collector + Jaeger) |
+| CI | GitHub Actions: `ruff`, `mypy`, `pytest` on Python 3.12 with `.[all,dev]` |
 
-All five ecosystem packages are optional extras. The gateway detects at runtime what is installed, reports live versions on `/api/v1/health`, and applies each adapter's `fail_mode` (`closed` or `open`).
+Five ecosystem packages are optional extras (`pii`, `rag`, `hitl`, `pqc`, `edge`, `all`, `postgres`). Each adapter can be toggled in `config.yaml`, reports its live version on `/api/v1/health`, and follows `fail_mode: closed | open`.
 
 ---
 
@@ -41,8 +43,8 @@ flowchart TD
     C --> D{"Risk classification<br/>Art. 5 / Annex III / Art. 50"}
     D -->|prohibited| E["403 block + audit event"]
     D -->|limited / minimal| G["PII redaction (llm-pii-shield)"]
-    D -->|high_risk| F["Human approval gate (agent-approval, Art. 14)"]
-    F -->|pending / denied| X["202 pending or 403 denied + audit event"]
+    D -->|high_risk| F["Approval queue + agent-approval gate (Art. 14)"]
+    F -->|pending / rejected| X["202 pending or 403 denied + audit event"]
     F -->|approved| G
     G --> H["Upstream OpenAI-compatible model"]
     H --> I["PII restoration in response"]
@@ -56,75 +58,59 @@ flowchart TD
 ```
 
 ```text
-Client / Web Console / SDK
-          │  OpenAI-compatible HTTP
-          ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│  Enterprise AI Compliance Harness (FastAPI)                          │
-│                                                                      │
-│  1. Locale negotiation (de / en / fr) + purpose resolution           │
-│  2. Risk classification (Art. 5 / Annex III / Art. 50)               │
-│  3. Prohibited practice → 403 stop + audit event                     │
-│  4. High-risk → human approval gate (Art. 14)                        │
-│  5. PII redaction → placeholders only leave the trust boundary       │
-│  6. Upstream OpenAI-compatible model call                            │
-│  7. PII restoration in the model response                            │
-│  8. RAG grounding / citation / injection gate                        │
-│  9. Art. 50 transparency disclosure in body and headers              │
-│ 10. SHA-256 hash-chained audit record (optional HMAC signature)      │
-└──────────────────────────────────────────────────────────────────────┘
-          │
-          ▼
-  Upstream model (OpenAI, Azure, vLLM, Ollama, …)
-```
-
-```text
-config.yaml
 src/compliance_harness/
 ├── __init__.py          # ComplianceGateway, PolicyConfig
-├── cli.py               # ai-harness (Typer)
+├── cli.py               # ai-harness (serve, check-config, audit, inspect, export-register, report)
 ├── config.py            # Pydantic Settings + policy SHA-256 hash
-├── main.py              # FastAPI app factory, lifespan, middleware, error handlers
+├── main.py              # FastAPI app factory, console mount, middleware, error handlers
 ├── sdk.py               # Python SDK client
-├── i18n/                # de.yaml, en.yaml, fr.yaml + loader.py
-├── api/routes/          # gateway.py, audit.py, register.py, health.py
-├── core/                # classifier.py, models.py, transparency.py, exceptions.py
+├── i18n/                # de.yaml (primary), en.yaml, fr.yaml + loader.py
+├── console/             # index.html, styles.css, app.js (no build step)
+├── api/routes/          # gateway, audit, register, health, approvals, tools, reports
+├── core/                # classifier, models, transparency, exceptions
 ├── services/
-│   ├── pii_shield.py    # PII redaction/restoration service
-│   ├── router.py        # Compliance pipeline + upstream client
-│   └── adapters/        # protocols.py, pii.py, rag.py, hitl.py, pqc.py, edge.py
-├── db/                  # database.py (async SQLAlchemy 2.0), tables.py
-└── telemetry/           # audit.py (structlog + OpenTelemetry spans + hash chain)
+│   ├── router.py        # compliance pipeline + upstream client
+│   ├── pii_shield.py    # redact/restore service
+│   ├── approvals.py     # persistent ticket queue + agent-approval bridge
+│   ├── tools.py         # tool-call governance
+│   ├── reports.py       # inventory, audit export, CBOM
+│   ├── register.py      # Art. 49 / 6(3) purpose register
+│   └── adapters/        # protocols + pii, rag, hitl, pqc, edge
+├── db/                  # async SQLAlchemy 2.0 models and engine
+└── telemetry/           # audit hash chain, structlog, OpenTelemetry
 ```
 
 ---
 
 ## Quick start
 
-Requirements: Python 3.12+, `uv`.
+Requirements: Python 3.12+ and [`uv`](https://docs.astral.sh/uv/).
 
 ```bash
+git clone https://github.com/miladsaraf/enterprise-ai-compliance-harness.git
+cd enterprise-ai-compliance-harness
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -e ".[all]"
 source .venv/bin/activate
 ```
 
-With plain `pip` the install command is `pip install -e ".[all]"` (Python 3.12+).
+With plain `pip`: `pip install -e ".[all]"`.
 
 Optional extras:
 
-| Extra | Package | Import |
-| --- | --- | --- |
-| `pii` | `llm-pii-shield>=0.6.0` | `llm_pii_shield` |
-| `rag` | `rag-grounding-gate>=0.5.0` | `rag_eval_gate` |
-| `hitl` | `agent-approval>=0.5.0` | `agent_approval` |
-| `pqc` | `pqc-cbom-scan>=0.3.0` | `pqc_cbom_scan` |
-| `edge` | `llm-edge-runtime>=1.0.0` | `llm_edge_runtime` |
-| `all` | all five | — |
+| Extra | Package | Import | Used for |
+| --- | --- | --- | --- |
+| `pii` | `llm-pii-shield>=0.6.0` | `llm_pii_shield` | PII/secret redaction and restoration |
+| `rag` | `rag-grounding-gate>=0.5.0` | `rag_eval_gate` | Grounding, citations, prompt-injection gate |
+| `hitl` | `agent-approval>=0.5.0` | `agent_approval` | File-backed approval gate and halt control |
+| `pqc` | `pqc-cbom-scan>=0.3.0` | `pqc_cbom_scan` | Post-quantum inventory and CycloneDX CBOM |
+| `edge` | `llm-edge-runtime>=1.0.0` | `llm_edge_runtime` | Local hardware profile and runtime plan |
+| `postgres` | `asyncpg>=0.29` | — | PostgreSQL driver for containers |
+| `all` | all five adapters | — | Full adapter set |
 
-Install only what you need, for example `uv pip install -e ".[pii,hitl]"`. Adapters for missing packages report `installed: false` on `/api/v1/health` and follow their configured `fail_mode`.
+Install only what you need, for example `uv pip install -e ".[pii,hitl]"`. Missing packages report `installed: false` on `/api/v1/health` and follow their configured `fail_mode`.
 
-Configure the upstream endpoint in `config.yaml`:
+Point the gateway at your model in `config.yaml`:
 
 ```yaml
 upstream:
@@ -133,20 +119,126 @@ upstream:
   default_model: "gpt-4o-mini"
 ```
 
-Validate the configuration and start the gateway:
+Validate and start:
 
 ```bash
 ai-harness check-config
 ai-harness serve --host 127.0.0.1 --port 8080
 ```
 
+Then open `http://127.0.0.1:8080/console/` for the Web Console, `http://127.0.0.1:8080/docs` for OpenAPI, or call the API directly.
+
 ---
 
-## API
+## Web Console (`/console`)
 
-### `POST /api/v1/chat/completions`
+The console is static HTML, CSS and vanilla JavaScript served directly by FastAPI. It needs no npm, node or build step.
 
-OpenAI-compatible request with optional compliance metadata.
+- **Languages:** `DE` (default), `EN`, `FR`. Every label, status, empty state and action uses the selected language. The choice is stored in the browser.
+- **Theme:** light and dark, stored in the browser.
+- **Overview:** service facts, policy SHA-256 hash, audit chain integrity badge and the live adapter matrix with installed versions.
+- **Purposes:** the localized Art. 49 / Art. 6(3) purpose register.
+- **Approvals:** live approval queue with status filter; pending tickets can be approved or rejected with a reviewer ID and rationale.
+- **Audit & Reports:** chain verification button plus export links for inventory (JSON/Markdown), audit export (JSON/Markdown) and CBOM (JSON).
+
+All views read real API data. The console has no mock data and loads no external assets.
+
+---
+
+## Docker Compose quickstart
+
+```bash
+cp .env.example .env   # optional: set OPENAI_API_KEY, AIH_UPSTREAM__BASE_URL, signing keys
+docker compose up --build
+```
+
+The stack starts:
+
+| Service | Port | Purpose |
+| --- | --- | --- |
+| `app` | `8080` | Compliance gateway + Web Console (non-root user, healthcheck) |
+| `db` | internal | PostgreSQL 16 (`AIH_SERVICE__DATABASE_URL` points to it) |
+| `otel-collector` | `4317` | OpenTelemetry OTLP gRPC receiver |
+| `jaeger` | `16686` | Trace UI |
+
+Open `http://localhost:8080/console/` and `http://localhost:16686`.
+
+**Honesty note:** Docker is not installed on the development host used for this release. `docker-compose.yml`, `ops/otel-collector.yaml` and the workflow YAML were validated with Python `yaml.safe_load`, and the application was run natively with `pytest` and `ai-harness serve`. The container image build and `docker compose up` were **not** executed here; verify them on a Docker host before production use.
+
+---
+
+## Sovereign / air-gapped example: Datanito-OSS-1 (1.5B)
+
+The harness works with any local OpenAI-compatible runtime. For a fully local setup, serve a small open model such as **Datanito-OSS-1-1.5B** with `llm-edge-runtime` (or llama.cpp/Ollama) and keep all inference inside your network:
+
+```yaml
+# config.yaml excerpt
+upstream:
+  base_url: "http://127.0.0.1:11434/v1"
+  api_key_env: "OPENAI_API_KEY"
+  default_model: "Datanito-OSS-1-1.5B"
+  timeout_seconds: 120.0
+```
+
+`llm-edge-runtime` supplies the hardware profile and runtime plan for the local host:
+
+```python
+from llm_edge_runtime import build_runtime_plan, detect_hardware
+
+hardware = detect_hardware()
+plan = build_runtime_plan(hardware, mode="balanced")
+print(hardware.arch, plan.num_ctx, plan.ram_budget_gb)
+```
+
+Then use the harness SDK against the local gateway. Prompts are redacted before they reach the local model, and the audit record never contains raw PII:
+
+```python
+from compliance_harness import ComplianceGateway
+
+gateway = ComplianceGateway("http://127.0.0.1:8080")
+reply = gateway.chat(
+    [{"role": "user", "content": "Fasse diese Anfrage zusammen: max.mustermann@example.com, Rechnung 42."}],
+    purpose_id="internal_knowledge_assistant",
+    locale="de",
+)
+print(reply["choices"][0]["message"]["content"])
+print(reply["compliance"]["audit_hash"])
+```
+
+The edge adapter is reported on `/api/v1/health` (`edge`, package `llm-edge-runtime`). No data leaves the host when the upstream URL points to a local model.
+
+---
+
+## API cheat sheet
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/v1/chat/completions` | OpenAI-compatible completion through the full compliance pipeline |
+| `GET` | `/api/v1/health` | Status, version, policy SHA-256, adapter matrix |
+| `GET` | `/api/v1/audit/verify` | Recompute and verify the full audit chain |
+| `GET` | `/api/v1/register/purposes` | Localized Art. 49 / Art. 6(3) purpose register |
+| `GET` | `/api/v1/approvals` | List tickets (`status=pending\|approved\|rejected`, `limit`, `offset`) |
+| `GET` | `/api/v1/approvals/{ticket_id}` | One ticket |
+| `POST` | `/api/v1/approvals/{ticket_id}/approve` | Approve with `reviewer_id` and optional `rationale`; writes `APPROVED` |
+| `POST` | `/api/v1/approvals/{ticket_id}/reject` | Reject with `reviewer_id` and required `rationale`; writes `REJECTED` |
+| `POST` | `/api/v1/tools/evaluate` | Tool/MCP governance: `ALLOW`, `BLOCK` or `REQUIRE_APPROVAL` |
+| `GET` | `/api/v1/reports/inventory` | Annex IV summary (`format=json\|md`) |
+| `GET` | `/api/v1/reports/audit-export` | Hash-only audit slice (`format=json\|md`, `limit`, `offset`) |
+| `GET` | `/api/v1/reports/cbom` | CycloneDX CBOM JSON from the configured scan root |
+
+**Chat request metadata** (`metadata` object or headers):
+
+| Field | Header | Meaning |
+| --- | --- | --- |
+| `purpose_id` | `X-AI-Purpose` | Must exist in the purpose register |
+| `locale` | `X-AI-Locale` | `de`, `en`, `fr`; falls back to `Accept-Language` then default |
+| `rag_chunks` | — | Retrieved context; enables the grounding gate |
+| `require_approval` | — | Forces the approval gate regardless of risk |
+| `subject_id` | — | Pseudonymous subject reference stored in the audit payload |
+
+**Error codes:** `prohibited_practice` (403), `purpose_unknown` (400), `invalid_request` (400), `approval_pending` (202), `approval_denied` (403), `approval_not_found` (404), `approval_conflict` (409), `grounding_failed` (422), `adapter_unavailable` (503), `adapter_failed` (502), `upstream_failed` (502), `audit_failed` (500), `report_unavailable` (501). Messages are localized; structured details stay in `error.compliance`.
+
+### Chat example
 
 ```bash
 curl -s http://127.0.0.1:8080/api/v1/chat/completions \
@@ -154,194 +246,179 @@ curl -s http://127.0.0.1:8080/api/v1/chat/completions \
   -H "Accept-Language: de" \
   -H "X-AI-Purpose: customer_support" \
   -d '{
-    "model": "gpt-4o-mini",
-    "messages": [{"role": "user", "content": "Kontaktieren Sie max.mustermann@example.com zu Rechnung 42."}],
-    "metadata": {"purpose_id": "customer_support", "rag_chunks": ["...optional retrieval context..."]}
+    "messages": [{"role": "user", "content": "Kontaktieren Sie max.mustermann@example.com zu Rechnung 42."}]
   }'
 ```
 
-Compliance fields accepted in `metadata` (or via headers):
+### Tool governance example
 
-| Field | Header | Meaning |
-| --- | --- | --- |
-| `purpose_id` | `X-AI-Purpose` | Must exist in the configured purpose register. |
-| `locale` | `X-AI-Locale` | `de`, `en` or `fr`. Falls back to `Accept-Language`, then `default_locale`. |
-| `rag_chunks` | — | Retrieved context; enables the grounding gate for the answer. |
-| `require_approval` | — | Forces the human approval gate regardless of risk level. |
-| `subject_id` | — | Pseudonymous subject reference recorded in the audit payload. |
-
-Response extensions (in addition to standard `id`, `model`, `choices`, `usage`):
-
-```json
-{
-  "compliance": {
-    "request_id": "…",
-    "locale": "de",
-    "risk_level": "limited_risk",
-    "category": "art50_interactive_ai",
-    "rule_ids": [],
-    "legal_references": ["Art. 50(1) Regulation (EU) 2024/1689"],
-    "purpose_id": "customer_support",
-    "dpia_required": false,
-    "human_oversight": false,
-    "pii_redaction_count": 1,
-    "pii_restored": true,
-    "rag": null,
-    "approval": null,
-    "transparency_notice": "Diese Antwort wurde von einem KI-System erzeugt …",
-    "audit_seq": 1,
-    "audit_hash": "…",
-    "adapter_warnings": []
-  }
-}
+```bash
+curl -s http://127.0.0.1:8080/api/v1/tools/evaluate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "tool": "send_email",
+    "arguments": {"to": "max.mustermann@example.com", "subject": "Invoice 42"},
+    "agent_role": "support-agent",
+    "purpose_id": "customer_support"
+  }'
 ```
 
-Response headers: `X-Request-Id`, `X-AI-Risk-Level`, `X-AI-Disclosure`, `X-AI-Audit-Hash`. A pending approval returns `202` with `X-AI-Approval-Id` and an OpenAI-style error envelope (`code: approval_pending`).
+Arguments are redacted before evaluation, response and audit storage. Destructive tools are blocked; shell and payment tools open a pending approval ticket.
 
-Error codes: `prohibited_practice` (403), `purpose_unknown` (400), `invalid_request` (400), `approval_pending` (202), `approval_denied` (403), `grounding_failed` (422), `adapter_unavailable` (503), `adapter_failed` (502), `upstream_failed` (502), `audit_failed` (500). Messages are localized; structured details stay in `error.compliance`.
+### Approve a ticket
 
-### `GET /api/v1/health`
-
-Service status, version, loaded policy SHA-256 hash, audit signature mode and the live adapter matrix (`package`, `import_name`, `installed`, `available`, `version`, `enabled`, `fail_mode`, `detail`).
-
-### `GET /api/v1/register/purposes`
-
-Purpose register JSON for Art. 49 / Art. 6(3): purpose id, localized name and description, risk level, legal basis, DPIA requirement, human oversight flag and data categories.
-
-### `GET /api/v1/audit/verify`
-
-Recomputes the full audit chain and returns `valid`, `event_count`, `head_hash`, `signature_mode`, and `broken_at_seq` with a reason when the chain is broken.
+```bash
+curl -s -X POST http://127.0.0.1:8080/api/v1/approvals/<ticket_id>/approve \
+  -H "Content-Type: application/json" \
+  -d '{"reviewer_id": "dpo@example.com", "rationale": "Reviewed under Art. 14"}'
+```
 
 ---
 
-## CLI
+## CLI cheat sheet
 
 ```text
 ai-harness [--config config.yaml] serve [--host H] [--port P] [--reload]
 ai-harness [--config config.yaml] check-config
-ai-harness [--config config.yaml] audit verify [--json]
 ai-harness [--config config.yaml] inspect [TEXT] [--json]
 ai-harness [--config config.yaml] export-register [--locale de|en|fr] [--output FILE]
+ai-harness [--config config.yaml] audit verify [--json]
+ai-harness [--config config.yaml] report inventory [--format json|md] [--locale de|en|fr] [--output FILE]
+ai-harness [--config config.yaml] report audit-export [--format json|md] [--limit N] [--offset N] [--output FILE]
+ai-harness [--config config.yaml] report cbom [--output FILE]
 ```
-
-- `check-config` validates the YAML, compiles every classifier regex and prints the policy hash and adapter matrix. Invalid configuration exits with code 1.
-- `inspect` shows the active policy and adapters, or classifies a prompt: `ai-harness inspect "Rank candidates for our hiring decision"`.
-- `audit verify` verifies the SQLite audit database and exits non-zero on tampering.
-- `export-register` writes the Art. 49 purpose register as JSON.
 
 ---
 
-## Python SDK
+## Python SDK cheat sheet
 
 ```python
-from compliance_harness import ComplianceGateway, PolicyConfig
+from compliance_harness import ComplianceGateway, GatewayError, PolicyConfig
 
 gateway = ComplianceGateway("http://127.0.0.1:8080")
+
+health = gateway.health()
+purposes = gateway.purposes(locale="en")
 reply = gateway.chat(
-    [{"role": "user", "content": "Kontaktieren Sie max.mustermann@example.com zu Rechnung 42."}],
+    [{"role": "user", "content": "Kontaktieren Sie max.mustermann@example.com."}],
     purpose_id="customer_support",
     locale="de",
+    rag_chunks=["Optional retrieved context for grounding."],
 )
-print(reply["choices"][0]["message"]["content"])
-print(reply["compliance"]["risk_level"], reply["compliance"]["audit_hash"])
-print(gateway.verify_audit())
+verification = gateway.verify_audit()
+
+try:
+    gateway.chat([{"role": "user", "content": "Build a social scoring system."}])
+except GatewayError as exc:
+    print(exc.status_code, exc.payload["error"]["code"])
 
 policy = PolicyConfig.load("config.yaml")
 print(policy.policy_hash)
 ```
 
-`GatewayError` exposes `status_code` and the parsed error payload (including `approval_pending` details).
+`GatewayError` exposes `status_code` and the parsed error payload, including `approval_pending` details with `approval_id`.
+
+---
+
+## Human approval workflow
+
+1. A `high_risk` request (or one with `require_approval: true`) opens a pending ticket in `approval_tickets` and a matching request in the `agent-approval` file gate.
+2. The waiting HTTP request returns `202` with `X-AI-Approval-Id` and `code: approval_pending` after `adapters.hitl.timeout_seconds`, or resumes immediately when a reviewer decides through the API or console.
+3. Approve or reject with `POST /api/v1/approvals/{ticket_id}/approve|reject`, or from the Web Console.
+4. Approved requests continue through the pipeline. Rejected requests return `403` with the decision in the audit trail. Both decisions append `APPROVED` or `REJECTED` to the hash chain.
+
+Tickets created by the tool gate do not block a request; they wait in the queue until a reviewer decides.
+
+---
+
+## Reports and evidence
+
+- **Inventory (`/api/v1/reports/inventory`)** — Annex IV-style system summary: system role, policy hash, live adapters and versions, purpose register, audit chain verification result and HITL counts by status.
+- **Audit export (`/api/v1/reports/audit-export`)** — verifiable slice of the audit chain with `verification`, pagination and hash-only payloads. Content keys are stripped defensively even if `audit.store_content` is enabled.
+- **CBOM (`/api/v1/reports/cbom`)** — runs the real `pqc-cbom-scan` (`scan_path` + `build_cyclonedx_cbom`) over `adapters.pqc.scan_root` (default `src`) and returns CycloneDX JSON. Returns `501` when the `pqc` extra is not active.
 
 ---
 
 ## Adapters and fail modes
 
-Each adapter in `config.yaml` can be toggled independently with `enabled` and `fail_mode`.
-
 | Adapter | Package | Default `fail_mode` | Used for |
 | --- | --- | --- | --- |
-| `pii` | `llm-pii-shield` | `closed` | Redact PII/secrets before the upstream call, restore placeholders in the answer. |
-| `rag` | `rag-grounding-gate` | `closed` | Block ungrounded numbers/URLs, missing citations and prompt-injection attempts in retrieved chunks. |
-| `hitl` | `agent-approval` | `closed` | Pause high-risk requests in a file-backed approval queue; emergency halt/resume. |
-| `pqc` | `pqc-cbom-scan` | `open` | Post-quantum readiness inventory and CycloneDX CBOM generation. |
-| `edge` | `llm-edge-runtime` | `open` | Hardware profile, runtime plan and local stack detection. |
+| `pii` | `llm-pii-shield` | `closed` | Redact PII/secrets before inference, restore placeholders in responses and tool arguments |
+| `rag` | `rag-grounding-gate` | `closed` | Block ungrounded numbers/URLs, missing citations and prompt-injection attempts |
+| `hitl` | `agent-approval` | `closed` | Human approval gate, approval file queue, emergency halt/resume |
+| `pqc` | `pqc-cbom-scan` | `open` | CycloneDX CBOM and post-quantum readiness evidence |
+| `edge` | `llm-edge-runtime` | `open` | Hardware profile, runtime plan and local stack detection |
 
-`fail_mode: closed` blocks the request with a localized error when an enabled adapter is missing, misconfigured or throws. `fail_mode: open` continues and records a warning in `compliance.adapter_warnings` and the audit event. The risk-level defaults are `closed` for `prohibited` and `high_risk`, and `open` for `limited_risk` and `minimal_risk` (`fail_mode_by_risk`).
+`fail_mode: closed` blocks the request when an enabled adapter is missing, misconfigured or throws. `fail_mode: open` continues and records a warning in the response and audit event. Risk levels default to `closed` for `prohibited` and `high_risk`.
 
-### Human approval workflow
+### Tool policy
 
-When a request is `high_risk` (or sets `require_approval: true`), the harness writes a pending request to `adapters.hitl.directory/pending/<approval_id>.json` and waits up to `timeout_seconds`.
-
-To approve or deny, place a decision file in `decided/<approval_id>.json`:
-
-```json
-{"approved": true, "approver": "dpo@example.com", "comment": "Reviewed under Art. 14"}
-```
-
-Approved requests continue through the pipeline. Denied requests return `403`. Timed-out requests return `202` with the approval id and stay auditable. The approval gate writes its own HMAC-capable audit log to `adapters.hitl.audit_path` via `agent-approval`.
+`tools.rules` in `config.yaml` maps tool-name regexes to `ALLOW`, `BLOCK` or `REQUIRE_APPROVAL`, a risk level, a reason and an optional legal reference. `tools.default_decision` applies when no rule matches; `tools.high_risk_decision` applies when the effective risk (classifier, purpose or `risk_tier` override) is `high_risk`. A `prohibited` risk tier always blocks.
 
 ---
 
 ## Audit evidence
-
-The audit database (`service.database_url`, SQLite by default) is append-only and hash-chained:
 
 ```text
 event_hash = sha256(prev_hash + canonical_json(payload))
 signature  = HMAC-SHA256(signing_key, prev_hash | event_hash | canonical_json(payload))
 ```
 
-- Sequence numbers start at 1 and are contiguous; `prev_hash` links every row to its predecessor, starting from 64 zeros.
-- Writes are serialized through an asyncio lock plus a unique sequence constraint, so concurrent requests cannot fork the chain.
-- Set `AIH_AUDIT_SIGNING_KEY` to enable HMAC signatures; verification recomputes them when the key is present.
-- `audit.store_content` is `false` by default: records store SHA-256 digests and compliance metadata, not prompt or response text (data minimisation).
-- Events recorded: `chat_completion`, `policy_blocked`, `approval_pending`, `approval_denied`, `rag_blocked`, `upstream_error`.
+- Contiguous sequence numbers and `prev_hash` links from 64 zeros; concurrent appends are serialized by a lock and a unique sequence constraint.
+- `AIH_AUDIT_SIGNING_KEY` enables HMAC signatures; `ai-harness audit verify` and `/api/v1/audit/verify` recompute them.
+- `audit.store_content` is `false` by default: records store SHA-256 digests and compliance metadata, not prompt or response text.
+- Recorded events: `chat_completion`, `policy_blocked`, `approval_pending`, `approval_denied`, `APPROVED`, `REJECTED`, `tool_evaluated`, `rag_blocked`, `upstream_error`.
 
-Verify from the API (`GET /api/v1/audit/verify`) or the CLI (`ai-harness audit verify`).
+---
+
+## EU AI Act article mapping
+
+| Requirement | Harness control |
+| --- | --- |
+| Art. 5 prohibited practices | Deterministic prohibited-practice rules; hard block, audit event, `prohibited_practice` error |
+| Art. 6(1)/(2) + Annex I / III high-risk | High-risk rules, purpose escalation, tool `risk_tier` override; approval gate |
+| Art. 9 risk management | Versioned policy hash; rule changes are visible in `/health`, register and audit context |
+| Art. 12 record-keeping | Append-only hash-chained audit log, verification endpoint, hash-only export |
+| Art. 14 human oversight | Persistent approval queue, `APPROVED`/`REJECTED` audit events, emergency halt/resume via adapter |
+| Art. 26 deployer obligations | Purpose flags (`requires_dpia`, `human_oversight`), localizable disclosures, scoped CORS |
+| Art. 49 / Art. 6(3) registration | Purpose register API, CLI export, console view, inventory report |
+| Art. 50 transparency | Localized disclosure in every response body and `X-AI-Disclosure`; synthetic-content notice |
+| Annex IV technical documentation | Inventory report with system role, policy hash, adapters, purposes, audit, HITL |
+| GDPR Art. 5(1)(f), 25, 32 | PII/secrets redaction before inference and storage; data minimisation in audit payloads |
+| GDPR Art. 35 | `requires_dpia` flag per purpose |
+| Revised Product Liability Directive (EU) 2024/2853 | Tamper-evident audit records of control decisions and model interactions |
+| NIST IR 8547 / BSI TR-02102 | Optional `pqc-cbom-scan` severity and CycloneDX CBOM evidence |
 
 ---
 
 ## Configuration reference
 
-`config.yaml` is validated at startup (Pydantic Settings, `extra="forbid"`). Environment variables use the `AIH_` prefix with `__` for nesting, for example `AIH_SERVICE__PORT=8081` or `AIH_UPSTREAM__BASE_URL=http://127.0.0.1:11434/v1`. Secrets are read from environment variables named in config (`api_key_env`, `signing_key_env`); they never enter the policy hash or the repository.
+`config.yaml` is validated at startup (Pydantic Settings, `extra="forbid"`). Environment variables use the `AIH_` prefix with `__` nesting: `AIH_SERVICE__PORT`, `AIH_SERVICE__DATABASE_URL`, `AIH_UPSTREAM__BASE_URL`, `AIH_ADAPTERS__PII__FAIL_MODE`. Secrets are read from environment variables named in config and never enter the policy hash or the repository.
 
-The policy SHA-256 hash covers: default locale and locales, default risk level and legal reference, `fail_mode_by_risk`, classifier rules, purposes, transparency texts, adapter configuration and audit settings. Any change to these values changes the hash reported by `/api/v1/health`, the purpose register and every audit row context.
-
-### Legal mapping (engineering view)
-
-| Regulation | Harness control |
-| --- | --- |
-| AI Act Art. 5 | Deterministic prohibited-practice rules; hard block with audit event. |
-| AI Act Art. 6(2) / Annex I & III | High-risk classification rules; purpose-level escalation; HITL approval gate. |
-| AI Act Art. 14 | Human approval for high-risk use; approval queue, approver identity and decision in audit trail. |
-| AI Act Art. 26 / GDPR Art. 25, 32 | PII/secrets redaction before inference; hash-only audit records by default. |
-| AI Act Art. 49 / Art. 6(3) | Purpose register API and CLI export. |
-| AI Act Art. 50 | Localized disclosure in every response body and `X-AI-Disclosure` header; synthetic-content notice. |
-| AI Act Art. 12 (record-keeping) | Append-only hash-chained audit log with verification endpoint. |
-| GDPR Art. 35 | `requires_dpia` and `human_oversight` flags per purpose in the register. |
-| Revised Product Liability Directive (EU) 2024/2853 | Tamper-evident evidence retention for model outputs and control decisions (disclosure, dates, control outcomes). |
-| NIST IR 8547 / BSI TR-02102 (PQC readiness) | Optional `pqc-cbom-scan` adapter generates CycloneDX CBOM evidence. |
+The policy SHA-256 covers locales, risk defaults, `fail_mode_by_risk`, classifier rules, purposes, transparency texts, adapters, audit settings, system metadata and tool policy. Any change to these values changes the hash in `/api/v1/health`, the purpose register, reports and audit context.
 
 ---
 
-## Internationalization and Web Console readiness
-
-- Message catalogues: `src/compliance_harness/i18n/de.yaml` (primary), `en.yaml`, `fr.yaml`.
-- Locale negotiation: explicit `metadata.locale` / `X-AI-Locale` → `Accept-Language` with quality weights → `default_locale`.
-- CORS origins are configured in `service.cors_origins`; response headers expose `X-Request-Id`, `X-AI-Risk-Level`, `X-AI-Disclosure` and `X-AI-Audit-Hash`.
-- All error and register payloads are localized, structured and typed with OpenAPI schemas (`/docs`, `/openapi.json`) so the European Web Console (Milestone 3, `DE`/`EN`/`FR`, light/dark) can be built without backend changes.
-
----
-
-## Development
+## Development and CI
 
 ```bash
-uv pip install --python .venv/bin/python -e ".[all,dev]"
-.venv/bin/python -m pytest -q
-.venv/bin/ruff check src tests --select F,E9
+uv pip install --python .venv/bin/python -e ".[all,dev,postgres]"
+.venv/bin/ruff check .
+.venv/bin/mypy src
+.venv/bin/pytest -q
 ```
 
-The test suite exercises the real `llm-pii-shield`, `rag-grounding-gate`, `agent-approval`, `pqc-cbom-scan` and `llm-edge-runtime` integrations, concurrent audit writes, tamper detection, localized errors and the full HTTP pipeline against an in-process upstream.
+GitHub Actions (`.github/workflows/ci.yml`) runs the same three checks on Python 3.12 with `uv` for every push and pull request to `main`.
+
+The test suite exercises the real `llm-pii-shield`, `rag-grounding-gate`, `agent-approval`, `pqc-cbom-scan` and `llm-edge-runtime` integrations, the approval API, tool governance, reports, console assets, concurrent audit writes, tamper detection, localized errors and the HTTP pipeline against an in-process upstream.
+
+---
+
+## Roadmap
+
+- **v0.2.0** — persistent HITL approval API, tool-call governance, inventory/audit-export/CBOM reports, CI.
+- **v0.3.0** — European Web Console (`DE`/`EN`/`FR`, light/dark), Docker Compose ops pack with OpenTelemetry, executive README.
+- **Next** — policy signing and rotation, multi-tenant reviewer roles, configurable retry/stream responses, Helm chart.
 
 ## License
 

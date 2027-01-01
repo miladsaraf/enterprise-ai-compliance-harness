@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>AI Compliance Console</title>
+  <link rel="stylesheet" href="/console/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">§</span>
+      <div>
+        <h1 data-i18n="app.title">Compliance Console</h1>
+        <p class="subtitle" data-i18n="app.subtitle">Runtime evidence for the EU AI Act and GDPR</p>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="segmented" role="group" data-i18n-aria-label="controls.language">
+        <button type="button" data-locale="de">DE</button>
+        <button type="button" data-locale="en">EN</button>
+        <button type="button" data-locale="fr">FR</button>
+      </div>
+      <button type="button" id="theme-toggle" class="button ghost"></button>
+      <button type="button" id="refresh" class="button" data-i18n="actions.refresh">Refresh</button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <main class="page">
+    <nav class="tabs" role="tablist" data-i18n-aria-label="controls.tabs">
+      <button type="button" role="tab" class="tab" data-tab="overview" aria-selected="true" data-i18n="nav.overview">Overview</button>
+      <button type="button" role="tab" class="tab" data-tab="purposes" aria-selected="false" data-i18n="nav.purposes">Purposes</button>
+      <button type="button" role="tab" class="tab" data-tab="approvals" aria-selected="false" data-i18n="nav.approvals">Approvals</button>
+      <button type="button" role="tab" class="tab" data-tab="reports" aria-selected="false" data-i18n="nav.reports">Audit &amp; Reports</button>
+    </nav>
+
+    <section class="panel" data-panel="overview">
+      <div class="grid cards">
+        <article class="card">
+          <h2 data-i18n="overview.serviceTitle">Service</h2>
+          <dl id="service-facts" class="facts"></dl>
+        </article>
+        <article class="card">
+          <h2 data-i18n="overview.auditTitle">Audit chain</h2>
+          <p id="audit-badge" class="badge badge-neutral">…</p>
+          <dl id="audit-facts" class="facts"></dl>
+        </article>
+      </div>
+      <article class="card">
+        <h2 data-i18n="overview.adaptersTitle">Adapters</h2>
+        <div class="table-wrap">
+          <table class="data-table" id="adapter-table">
+            <thead>
+              <tr>
+                <th data-i18n="table.adapter">Adapter</th>
+                <th data-i18n="table.package">Package</th>
+                <th data-i18n="table.version">Version</th>
+                <th data-i18n="table.state">State</th>
+                <th data-i18n="table.failMode">Fail mode</th>
+                <th data-i18n="table.detail">Detail</th>
+              </tr>
+            </thead>
+            <tbody id="adapter-body"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel" data-panel="purposes" hidden>
+      <article class="card">
+        <h2 data-i18n="purposes.title">Purpose register</h2>
+        <p class="muted" data-i18n="purposes.description">Art. 49 / Art. 6(3) register</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="purposes.id">ID</th>
+                <th data-i18n="purposes.name">Name</th>
+                <th data-i18n="purposes.risk">Risk</th>
+                <th data-i18n="purposes.legalBasis">Legal basis</th>
+                <th data-i18n="purposes.dpia">DPIA</th>
+                <th data-i18n="purposes.oversight">Oversight</th>
+                <th data-i18n="purposes.dataCategories">Data categories</th>
+              </tr>
+            </thead>
+            <tbody id="purpose-body"></tbody>
+          </table>
+        </div>
+        <p id="purpose-empty" class="empty" hidden data-i18n="purposes.empty">No purposes configured.</p>
+      </article>
+    </section>
+
+    <section class="panel" data-panel="approvals" hidden>
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2 data-i18n="approvals.title">Human approval queue</h2>
+            <p class="muted" data-i18n="approvals.description">Art. 14 human oversight</p>
+          </div>
+          <label class="inline-field">
+            <span data-i18n="approvals.filter">Filter</span>
+            <select id="approval-filter">
+              <option value="" data-i18n="approvals.all">All</option>
+              <option value="pending" data-i18n="approvals.pending">Pending</option>
+              <option value="approved" data-i18n="approvals.approved">Approved</option>
+              <option value="rejected" data-i18n="approvals.rejected">Rejected</option>
+            </select>
+          </label>
+        </div>
+        <div id="approval-list" class="approval-list"></div>
+        <p id="approval-empty" class="empty" hidden data-i18n="approvals.empty">No approval tickets.</p>
+      </article>
+    </section>
+
+    <section class="panel" data-panel="reports" hidden>
+      <div class="grid cards">
+        <article class="card">
+          <h2 data-i18n="reports.verifyTitle">Audit chain verification</h2>
+          <p class="muted" data-i18n="reports.verifyHint">Recomputes the full SHA-256 hash chain.</p>
+          <button type="button" id="verify-audit" class="button" data-i18n="reports.verify">Verify chain</button>
+          <p id="verify-result" class="result" hidden></p>
+        </article>
+        <article class="card">
+          <h2 data-i18n="reports.inventoryTitle">AI system inventory</h2>
+          <p class="muted" data-i18n="reports.inventoryHint">Annex IV summary: policy, adapters, purposes, audit, HITL.</p>
+          <div class="link-row">
+            <a class="button ghost" href="/api/v1/reports/inventory?format=json" target="_blank" rel="noopener" data-i18n="reports.inventoryJson">JSON</a>
+            <a class="button ghost" href="/api/v1/reports/inventory?format=md" target="_blank" rel="noopener" data-i18n="reports.inventoryMd">Markdown</a>
+          </div>
+        </article>
+        <article class="card">
+          <h2 data-i18n="reports.exportTitle">Audit trail export</h2>
+          <p class="muted" data-i18n="reports.exportHint">Hash-only slice with verification status.</p>
+          <div class="link-row">
+            <a class="button ghost" href="/api/v1/reports/audit-export?format=json" target="_blank" rel="noopener" data-i18n="reports.auditExportJson">JSON</a>
+            <a class="button ghost" href="/api/v1/reports/audit-export?format=md" target="_blank" rel="noopener" data-i18n="reports.auditExportMd">Markdown</a>
+          </div>
+        </article>
+        <article class="card">
+          <h2 data-i18n="reports.cbomTitle">Cryptographic inventory (CBOM)</h2>
+          <p class="muted" data-i18n="reports.cbomHint">CycloneDX CBOM from pqc-cbom-scan.</p>
+          <div class="link-row">
+            <a class="button ghost" href="/api/v1/reports/cbom" target="_blank" rel="noopener" data-i18n="reports.cbom">CBOM JSON</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p data-i18n="footer.note">Technical runtime enforcement and evidence layer. Not legal advice or regulatory certification.</p>
+  </footer>
+
+  <script src="/console/app.js" defer></script>
+</body>
+</html>

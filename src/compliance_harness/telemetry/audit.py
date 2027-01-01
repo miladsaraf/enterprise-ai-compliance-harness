@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -39,6 +40,26 @@ def configure_logging(level: str = "INFO") -> None:
         logger_factory=structlog.PrintLoggerFactory(),
         cache_logger_on_first_use=True,
     )
+
+
+def setup_tracing(service_name: str, endpoint: str | None = None) -> bool:
+    """Enable OTLP trace export when OTEL_EXPORTER_OTLP_ENDPOINT is configured. Returns True if enabled."""
+    target = endpoint or os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
+    if not target:
+        return False
+    try:
+        from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+        from opentelemetry.sdk.resources import Resource
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor
+    except ImportError:
+        return False
+    provider = TracerProvider(resource=Resource.create({"service.name": service_name}))
+    provider.add_span_processor(
+        BatchSpanProcessor(OTLPSpanExporter(endpoint=target, insecure=target.startswith("http://")))
+    )
+    trace.set_tracer_provider(provider)
+    return True
 
 
 def canonical_json(payload: Mapping[str, Any]) -> str:

@@ -1,0 +1,60 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      AIH_CONFIG: /app/config.yaml
+      AIH_SERVICE__HOST: "0.0.0.0"
+      AIH_SERVICE__PORT: "8080"
+      AIH_SERVICE__DATABASE_URL: "postgresql+asyncpg://harness:harness@db:5432/harness"
+      AIH_UPSTREAM__BASE_URL: "${AIH_UPSTREAM__BASE_URL:-http://host.docker.internal:11434/v1}"
+      AIH_UPSTREAM__DEFAULT_MODEL: "${AIH_UPSTREAM__DEFAULT_MODEL:-datanito-oss-1-1.5b}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      AIH_AUDIT_SIGNING_KEY: "${AIH_AUDIT_SIGNING_KEY:-}"
+      AIH_HITL_SIGNING_KEY: "${AIH_HITL_SIGNING_KEY:-}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+      OTEL_SERVICE_NAME: "enterprise-ai-compliance-harness"
+    depends_on:
+      db:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+    volumes:
+      - harness-data:/app/data
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: harness
+      POSTGRES_USER: harness
+      POSTGRES_PASSWORD: harness
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U harness -d harness"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.111.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./ops/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317"
+    depends_on:
+      - jaeger
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.60
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"
+
+volumes:
+  postgres-data:
+  harness-data:
