@@ -155,7 +155,7 @@ class AuditLog:
                         await asyncio.sleep(0.01 * (attempt + 1))
                 else:
                     raise AuditIntegrityError(
-                        details={"event_type": event_type, "detail": f"sequence conflict: {last_error}"}
+                        details={"event_type": event_type, "detail": "audit sequence conflict"}
                     ) from last_error
         self._logger.info(
             "audit_appended",

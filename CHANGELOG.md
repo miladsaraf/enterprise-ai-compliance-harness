@@ -2,6 +2,29 @@
 
 All notable changes to the Enterprise AI Compliance Harness are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.0]
+
+### Added
+
+- **Interactive playground (`hf_space/`):** self-contained Gradio app ready for a Hugging Face Space with zero LLM and zero API key: deterministic EU AI Act classifier with five preloaded European scenarios, live PII redaction preview (real `llm-pii-shield` or honest fallback status), policy simulation and a SHA-256 hash-chained audit trail with Verify, Tamper entry #2 and Reset controls. Core handlers are covered by `tests/test_hf_space.py`.
+- **Console sample scenarios:** the Policy Simulator tab can load realistic EU AI Act scenarios in one click (prohibited social scoring, recruitment screening, banking credit scoring, customer chatbot with PII, synthetic content). DE/EN/FR translation-key parity is preserved.
+- **European README suite:** `README.de.md`, `README.fr.md`, `README.it.md`, `README.es.md` plus a language switcher bar in every README, with accurate v1.1.0 features, ecosystem packages, benchmark numbers and limitations.
+- **Documentation site deployment:** `.github/workflows/docs.yml` builds MkDocs in strict mode and deploys GitHub Pages; new `docs` extra (`mkdocs-material`, `pymdown-extensions`).
+- **Repository governance:** `llms.txt`, `CITATION.cff`, bug report and feature request issue forms, pull request template, and monthly Dependabot updates for pip and GitHub Actions.
+- **Tests:** `tests/test_hf_space.py` and `tests/test_docs_links.py` (relative links across all READMEs and `docs/`, language switcher and benchmark consistency), plus security regression tests for revoked keys, constant-time key comparison, audit error sanitization, bundle path traversal/unlisted files and mid-stream cancellation.
+
+### Security
+
+- Unknown, malformed or revoked API keys presented on protected routes are now rejected with HTTP 401 even when `auth.mode` is `disabled`; they no longer fall back to the implicit default-tenant admin principal.
+- API key verification compares stored digests with `hmac.compare_digest` after the indexed lookup.
+- Evidence bundle verification now fails closed on unlisted files, duplicate archive entries, oversized archives and unsafe member paths (absolute, drive letter, backslash, NUL, `.` / `..`) in both the archive and the manifest.
+- Audit write failures return a generic error detail and log only the exception type, so raw database error text cannot leak bound parameters or stored content.
+
+### Changed
+
+- Pytest runs with zero warnings: explicit asyncio fixture loop scope, Alembic `path_separator = os`, and a scoped filter for the upstream FastAPI TestClient httpx deprecation in the synchronous SDK test.
+- Documentation corrections: accurate role capability matrix, security header and middleware order descriptions, GitHub Container Registry package visibility note in `docs/deployment.md`, and the Python SDK quickstart now uses the synchronous context manager.
+
 ## [1.0.0]
 
 ### Added

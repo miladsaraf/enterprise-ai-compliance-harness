@@ -101,6 +101,17 @@
         <p class="muted" data-i18n="simulator.description">Dry-run the active policy: classification, PII preview and Art. 14 / Art. 50 decisions. No model call happens.</p>
         <form id="sim-form" class="sim-form">
           <label class="field">
+            <span data-i18n="simulator.sample">Load sample scenario</span>
+            <select id="sim-sample">
+              <option value="" data-i18n="simulator.sampleNone">Choose a scenario …</option>
+              <option value="prohibited" data-i18n="simulator.sampleProhibited">Prohibited: social scoring</option>
+              <option value="recruitment" data-i18n="simulator.sampleRecruitment">High-risk: recruitment CV screening</option>
+              <option value="credit" data-i18n="simulator.sampleCredit">High-risk: banking credit scoring</option>
+              <option value="support" data-i18n="simulator.sampleSupport">Customer chatbot with PII</option>
+              <option value="synthetic" data-i18n="simulator.sampleSynthetic">Synthetic content disclosure</option>
+            </select>
+          </label>
+          <label class="field">
             <span data-i18n="simulator.prompt">Prompt</span>
             <textarea id="sim-prompt" rows="4" maxlength="20000" placeholder="…" data-i18n-placeholder="simulator.promptPlaceholder"></textarea>
           </label>

@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "Enterprise AI Compliance Harness"
+abstract: "Self-hosted EU AI Act (Regulation (EU) 2024/1689) and GDPR runtime enforcement and evidence gateway with an OpenAI-compatible API, human approval queue, PII redaction, RAG grounding gate, policy-as-code, signed evidence packs, Web Console and hash-chained audit trail."
+authors:
+  - family-names: Saraf
+    given-names: Milad
+    email: info@miladsaraf.com
+license: MIT
+version: 1.1.0
+date-released: "2027-01-01"
+repository-code: "https://github.com/miladsaraf/enterprise-ai-compliance-harness"
+url: "https://github.com/miladsaraf/enterprise-ai-compliance-harness"
+keywords:
+  - eu-ai-act
+  - gdpr
+  - ai-governance
+  - compliance
+  - openai-gateway
+  - audit
+  - human-in-the-loop
+  - pii

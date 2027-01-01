@@ -102,6 +102,7 @@ def test_console_v1_features_are_present() -> None:
         "signin-form",
         "auth-zone",
         "sim-form",
+        "sim-sample",
         "sim-prompt",
         "sim-purpose",
         "approval-risk-filter",
@@ -118,6 +119,9 @@ def test_console_v1_features_are_present() -> None:
     assert "/api/v1/reports/bundle" in js
     assert "/api/v1/policy/simulate" in js
     assert "/api/v1/auth/me" in js
+    assert "SIM_SAMPLES" in js
+    for scenario in ("prohibited", "recruitment", "credit", "support", "synthetic"):
+        assert f"data-i18n=\"simulator.sample{scenario.capitalize()}\"" in html
 
 
 def test_console_i18n_keys_match_across_locales() -> None:

@@ -19,6 +19,17 @@ from compliance_harness.services.reports import build_cbom
 from compliance_harness.telemetry.audit import AuditLog, canonical_json
 
 BUNDLE_SCHEMA_VERSION = "1.0"
+_MAX_BUNDLE_ENTRIES = 256
+_MAX_BUNDLE_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
+
+
+def _unsafe_member_name(name: str) -> bool:
+    """Reject absolute paths, drive letters, backslashes, NUL bytes and directory traversal segments."""
+    if not name or "\x00" in name or "\\" in name:
+        return True
+    if name.startswith("/") or (len(name) > 1 and name[1] == ":"):
+        return True
+    return any(part in ("", ".", "..") for part in name.split("/"))
 
 BUNDLE_FILES: tuple[str, ...] = (
     "manifest.json",
@@ -332,6 +343,7 @@ def verify_evidence_bundle(data: bytes, *, signing_key: str | None = None) -> di
         "missing": [],
         "mismatched": [],
         "unlisted": [],
+        "unsafe_paths": [],
         "signature": "not_present",
         "signature_mode": "none",
         "errors": [],
@@ -342,7 +354,23 @@ def verify_evidence_bundle(data: bytes, *, signing_key: str | None = None) -> di
         result["errors"].append(f"not a valid ZIP archive: {exc}")
         return result
     with archive:
-        names = set(archive.namelist())
+        members = archive.namelist()
+        if len(members) > _MAX_BUNDLE_ENTRIES:
+            result["errors"].append(f"archive has too many entries ({len(members)} > {_MAX_BUNDLE_ENTRIES})")
+            return result
+        if sum(info.file_size for info in archive.infolist()) > _MAX_BUNDLE_UNCOMPRESSED_BYTES:
+            result["errors"].append("archive exceeds the maximum uncompressed size")
+            return result
+        if len(members) != len(set(members)):
+            result["errors"].append("archive contains duplicate member names")
+            return result
+        unsafe_members = sorted({name for name in members if _unsafe_member_name(name)})
+        if unsafe_members:
+            result["unsafe_paths"] = unsafe_members
+            for name in unsafe_members:
+                result["errors"].append(f"unsafe path in archive: {name}")
+            return result
+        names = set(members)
         if "manifest.json" not in names:
             result["errors"].append("manifest.json is missing")
             return result
@@ -363,6 +391,10 @@ def verify_evidence_bundle(data: bytes, *, signing_key: str | None = None) -> di
 
         files: dict[str, Any] = manifest["files"]
         for name in sorted(files):
+            if not isinstance(name, str) or _unsafe_member_name(name):
+                result["unsafe_paths"].append(str(name))
+                result["errors"].append(f"unsafe path in manifest: {name!r}")
+                continue
             meta = files[name]
             expected = meta.get("sha256") if isinstance(meta, dict) else None
             if name not in names:
@@ -394,6 +426,8 @@ def verify_evidence_bundle(data: bytes, *, signing_key: str | None = None) -> di
     result["valid"] = (
         not result["missing"]
         and not result["mismatched"]
+        and not result["unlisted"]
+        and not result["unsafe_paths"]
         and result["signature"] != "invalid"
         and not result["errors"]
     )

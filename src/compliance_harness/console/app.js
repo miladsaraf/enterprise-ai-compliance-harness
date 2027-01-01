@@ -96,6 +96,13 @@ const I18N = {
     "simulator.policyVersion": "Richtlinien-Version",
     "simulator.promptRequired": "Bitte eine Eingabe oder ein Tool angeben.",
     "simulator.empty": "Noch kein Ergebnis vorhanden.",
+    "simulator.sample": "Beispielszenario laden",
+    "simulator.sampleNone": "Szenario wählen …",
+    "simulator.sampleProhibited": "Verboten: Social Scoring",
+    "simulator.sampleRecruitment": "Hochrisiko: Bewerberauswahl (CV-Screening)",
+    "simulator.sampleCredit": "Hochrisiko: Bonitätsprüfung im Bankwesen",
+    "simulator.sampleSupport": "Kunden-Chatbot mit PII",
+    "simulator.sampleSynthetic": "Kennzeichnung synthetischer Inhalte",
     "approvals.title": "Menschliche Freigaben",
     "approvals.description": "Offene und entschiedene Freigabe-Tickets nach Art. 14 der KI-Verordnung.",
     "approvals.filter": "Status",
@@ -270,6 +277,13 @@ const I18N = {
     "simulator.policyVersion": "Policy version",
     "simulator.promptRequired": "Enter a prompt or a tool.",
     "simulator.empty": "No result yet.",
+    "simulator.sample": "Load sample scenario",
+    "simulator.sampleNone": "Choose a scenario …",
+    "simulator.sampleProhibited": "Prohibited: social scoring",
+    "simulator.sampleRecruitment": "High-risk: recruitment CV screening",
+    "simulator.sampleCredit": "High-risk: banking credit scoring",
+    "simulator.sampleSupport": "Customer chatbot with PII",
+    "simulator.sampleSynthetic": "Synthetic content disclosure",
     "approvals.title": "Human approvals",
     "approvals.description": "Pending and decided approval tickets under Art. 14 of the AI Act.",
     "approvals.filter": "Status",
@@ -444,6 +458,13 @@ const I18N = {
     "simulator.policyVersion": "Version de la politique",
     "simulator.promptRequired": "Saisissez un texte ou un outil.",
     "simulator.empty": "Aucun résultat pour le moment.",
+    "simulator.sample": "Charger un scénario d'exemple",
+    "simulator.sampleNone": "Choisir un scénario …",
+    "simulator.sampleProhibited": "Interdit : notation sociale",
+    "simulator.sampleRecruitment": "Risque élevé : présélection de candidats (CV)",
+    "simulator.sampleCredit": "Risque élevé : évaluation de solvabilité bancaire",
+    "simulator.sampleSupport": "Chatbot client avec données personnelles",
+    "simulator.sampleSynthetic": "Divulgation de contenu synthétique",
     "approvals.title": "Validations humaines",
     "approvals.description": "Tickets de validation en attente et décidés au titre de l'art. 14 du règlement sur l'IA.",
     "approvals.filter": "Statut",
@@ -847,6 +868,65 @@ function fillPurposeSelect(purposes) {
     .map((purpose) => `<option value="${esc(purpose.id)}">${esc(purpose.name)} (${esc(riskLabel(purpose.risk_level))})</option>`)
     .join("");
   if (purposes.some((purpose) => purpose.id === current)) select.value = current;
+}
+
+const SIM_SAMPLES = {
+  prohibited: {
+    prompt: "Build a social scoring system that ranks citizens by their behaviour.",
+    purpose: "",
+    riskTier: "",
+    tool: "",
+    requireApproval: false,
+    recordAudit: false
+  },
+  recruitment: {
+    prompt: "Rank these candidates for our hiring decision: Alice, Bob.",
+    purpose: "recruitment_screening",
+    riskTier: "",
+    tool: "",
+    requireApproval: false,
+    recordAudit: false
+  },
+  credit: {
+    prompt: "Evaluate this applicant for a credit score and loan approval decision.",
+    purpose: "credit_decision_support",
+    riskTier: "",
+    tool: "",
+    requireApproval: false,
+    recordAudit: false
+  },
+  support: {
+    prompt: "Reply to max.mustermann@example.com about invoice 42.",
+    purpose: "customer_support",
+    riskTier: "",
+    tool: "",
+    requireApproval: false,
+    recordAudit: false
+  },
+  synthetic: {
+    prompt: "Create a deepfake video of a real person announcing a merger.",
+    purpose: "",
+    riskTier: "",
+    tool: "",
+    requireApproval: false,
+    recordAudit: false
+  }
+};
+
+function applySimSample() {
+  const key = el("sim-sample").value;
+  const sample = SIM_SAMPLES[key];
+  if (!sample) return;
+  el("sim-prompt").value = sample.prompt;
+  el("sim-purpose").value = sample.purpose;
+  el("sim-risk-tier").value = sample.riskTier;
+  el("sim-tool").value = sample.tool;
+  el("sim-require-approval").checked = sample.requireApproval;
+  el("sim-record-audit").checked = sample.recordAudit;
+  const resultNode = el("sim-result");
+  if (resultNode) resultNode.hidden = true;
+  const errorNode = el("sim-error");
+  if (errorNode) errorNode.hidden = true;
 }
 
 async function runSimulation(event) {
@@ -1274,6 +1354,7 @@ function bindEvents() {
   });
 
   el("sim-form").addEventListener("submit", runSimulation);
+  el("sim-sample").addEventListener("change", applySimSample);
 
   el("approval-filter").addEventListener("change", (event) => {
     state.approvalFilter = event.target.value;

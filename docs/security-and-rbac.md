@@ -6,8 +6,8 @@
 
 | Mode | Behavior |
 | --- | --- |
-| `disabled` (default) | No key required. Every caller is treated as `Principal(tenant_id="default", role="admin")`. Keeps local development and existing integrations zero-friction. |
-| `required` | Every endpoint except `GET /api/v1/health` requires a valid API key in `auth.header_name` (default `x-api-key`). Missing or revoked keys return HTTP 401. Recommended for any shared or production deployment. |
+| `disabled` (default) | No key required. Requests without a key are treated as `Principal(tenant_id="default", role="admin")`. A key that is explicitly presented on a protected route but is unknown, malformed or revoked is rejected with HTTP 401; it never falls back to the implicit admin. Keeps local development and existing integrations zero-friction. |
+| `required` | Every endpoint except `GET /api/v1/health` requires a valid API key in `auth.header_name` (default `x-api-key`). Missing, invalid or revoked keys return HTTP 401. Recommended for any shared or production deployment. |
 
 API keys are created with `ai-harness keys create --tenant <tenant> --role <role> --name <label>`. The raw key (`aih_<token>`) is printed once; only its SHA-256 hash and the first 12 characters (prefix for identification) are stored. Keys can be listed (`ai-harness keys list`) and revoked (`ai-harness keys revoke <key_id>`); revocation is effective immediately.
 
@@ -15,13 +15,13 @@ API keys are created with `ai-harness keys create --tenant <tenant> --role <role
 
 | Capability | `admin` | `reviewer` | `auditor` | `client` |
 | --- | --- | --- | --- | --- |
-| Chat completions, tool evaluation | yes | yes | yes | yes |
-| Policy simulation, purpose register | yes | yes | yes | yes |
-| `GET /api/v1/auth/me` | yes | yes | yes | yes |
+| Chat completions, tool evaluation | yes | no | no | yes |
+| Policy simulation | yes | yes | yes | yes |
+| Purpose register, `GET /api/v1/auth/me` | yes | yes | yes | yes |
 | List/get approvals | yes | yes | yes | no |
 | Decide approvals (approve/reject) | yes | yes | no | no |
 | Reports (inventory, audit export, CBOM, evidence bundle) | yes | yes | yes | no |
-| Audit verification | yes | yes | yes | yes |
+| Audit verification | yes | yes | yes | no |
 | `GET /metrics` | yes | yes | yes | no |
 
 Implementations return HTTP 403 for an authenticated principal without the required capability. Cross-tenant access to approval tickets or evidence returns 404 (ticket lookup is tenant scoped) or excludes foreign rows (reports and lists).
@@ -43,14 +43,15 @@ Token-bucket rate limiting is enabled by `rate_limit.enabled`. Limits are keyed 
 
 ## Security headers and middleware
 
-Middleware order (outermost first): Request ID, Security Middleware (headers, principal resolution, rate limit), CORS.
+Middleware order (outermost first): Request ID, CORS, Security Middleware (headers, principal resolution, rate limit).
 
 Security headers set on responses:
 
 - `X-Content-Type-Options: nosniff`
 - `X-Frame-Options: DENY`
-- `Referrer-Policy: no-referrer`
+- `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+- `Cross-Origin-Opener-Policy: same-origin`
 
 CORS is restricted to `service.cors_origins` (empty list by default; the console is served same-origin).
 
@@ -64,7 +65,10 @@ Defaults that limit data exposure:
 
 - `audit.store_content: false` keeps only hashes of prompts and responses, never raw text or PII.
 - Prometheus metric labels never include tenant IDs, prompts or PII.
-- Evidence packs include the disclaimer and are tenant scoped.
+- Evidence packs include the disclaimer and are tenant scoped. `verify-bundle` also rejects unlisted files, duplicate archive entries, oversized archives and unsafe paths (absolute paths, drive letters, backslashes, NUL bytes and `..` traversal), and validates every manifest file entry before reading it.
+- API key lookup uses a SHA-256 hash index followed by a constant-time `hmac.compare_digest` check. Only the hash and a 12-character prefix are stored.
+- Audit write failures return a generic error detail (`audit append failed`) without echoing raw database exception text, which could contain bound parameters or stored content.
+- Mid-stream client aborts append a `stream_aborted` audit event under an asyncio shield, so the stream ends with a valid chain.
 
 ## Hardening checklist
 

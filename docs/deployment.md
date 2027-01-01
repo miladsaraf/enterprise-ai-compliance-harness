@@ -74,6 +74,17 @@ kubectl exec -n compliance deploy/compliance-enterprise-ai-compliance-harness --
 
 For PostgreSQL in Kubernetes, set `AIH_SERVICE__DATABASE_URL` in `env` (or the Secret) and run the migration job or let the first pod run `alembic upgrade head` before serving. The container command already migrates before `serve`.
 
+## Container image (GHCR)
+
+The release workflow publishes `ghcr.io/miladsaraf/enterprise-ai-compliance-harness` (tags include the semantic version, `major.minor`, `sha` and `latest`) with provenance and an SBOM.
+
+> **Operator note:** The GHCR package inherits private visibility by default in some repositories. If you distribute public container images, open the package settings on GitHub (Packages → `enterprise-ai-compliance-harness` → Package settings → Change visibility) and set the package visibility to **Public**. For private packages, authenticate first with a personal access token that has `read:packages`:
+>
+> ```bash
+> echo "$GHCR_TOKEN" | docker login ghcr.io -u <github-user> --password-stdin
+> docker pull ghcr.io/miladsaraf/enterprise-ai-compliance-harness:1.1.0
+> ```
+
 ## Observability
 
 - `GET /metrics` exposes Prometheus text metrics (request counts and durations, risk tiers, Art. 5 blocks, HITL queue depth and approval latency, PII redactions, RAG verdicts, upstream latency, auth and rate-limit rejections). Labels never contain prompts, PII or tenant IDs.

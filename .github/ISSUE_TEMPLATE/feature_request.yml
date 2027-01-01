@@ -1,0 +1,57 @@
+name: Feature request
+description: Propose a new capability or an improvement to existing behaviour.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please describe the compliance or operational problem first, then the proposed change.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Which EU AI Act, GDPR or operational workflow is not covered or is hard to use today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the API, CLI, policy, console or documentation change you would like. Mention alternatives you considered.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Gateway / API
+        - Security / auth / RBAC
+        - Policy as code / classifier
+        - Approvals (HITL)
+        - PII / RAG / tool governance adapters
+        - Audit / reports / evidence bundle
+        - Web Console
+        - Playground (hf_space)
+        - CLI / SDK
+        - Helm chart / deployment
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: compatibility
+    attributes:
+      label: Compatibility
+      options:
+        - label: The proposal keeps existing public API endpoints, CLI commands and SDK exports backwards compatible, or explains the breaking change.
+        - label: The proposal does not require a hosted model or paid service by default.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Links to regulatory text, examples or related issues.
+    validations:
+      required: false

@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
+README_FILES = ["README.md", "README.de.md", "README.fr.md", "README.it.md", "README.es.md"]
+BENCHMARK_MARKERS = ("0.064", "1.469", "1.653", "6114.87", "671.90", "598.27")
+
+
+def _markdown_files() -> list[Path]:
+    files = [REPO_ROOT / name for name in README_FILES]
+    files.extend(sorted((REPO_ROOT / "docs").glob("*.md")))
+    return files
+
+
+def _iter_relative_links(path: Path) -> list[str]:
+    text = path.read_text(encoding="utf-8")
+    links: list[str] = []
+    for raw_target in LINK_RE.findall(text):
+        target = raw_target.strip()
+        if target.startswith("<") and target.endswith(">"):
+            target = target[1:-1].strip()
+        if not target or target.startswith(("#", "http://", "https://", "mailto:")):
+            continue
+        target = target.split("#", 1)[0].split("?", 1)[0].strip()
+        if target:
+            links.append(target)
+    return links
+
+
+def test_no_broken_relative_links_in_readmes_and_docs() -> None:
+    broken: list[str] = []
+    for path in _markdown_files():
+        for target in _iter_relative_links(path):
+            resolved = (path.parent / target).resolve()
+            if not resolved.exists():
+                broken.append(f"{path.relative_to(REPO_ROOT)} -> {target}")
+    assert broken == [], "broken relative links:\n" + "\n".join(broken)
+
+
+def test_language_switcher_links_all_readmes_and_has_no_dead_links() -> None:
+    for readme_name in README_FILES:
+        path = REPO_ROOT / readme_name
+        assert path.is_file(), f"missing {readme_name}"
+        text = path.read_text(encoding="utf-8")
+        top = "\n".join(text.splitlines()[:2])
+        for target in README_FILES:
+            assert f"]({target})" in top, f"{readme_name} switcher does not link to {target}"
+        normalized = text.replace(",", ".")
+        for marker in BENCHMARK_MARKERS:
+            assert marker in normalized, f"{readme_name} is missing benchmark value {marker}"
+        lowered = text.lower()
+        assert (
+            "not legal advice" in lowered
+            or "keine rechtsberatung" in lowered
+            or "pas un conseil juridique" in lowered
+            or "non è consulenza legale" in lowered
+            or "no es asesoramiento jurídico" in lowered
+        )
+    # Docs site navigation points at existing docs pages.
+    mkdocs_text = (REPO_ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+    nav_entries = re.findall(r":\s+([A-Za-z0-9_./-]+\.md)\s*$", mkdocs_text, flags=re.MULTILINE)
+    assert nav_entries, "mkdocs.yml nav is empty"
+    for entry in nav_entries:
+        assert (REPO_ROOT / "docs" / entry).is_file(), f"mkdocs nav points to missing docs/{entry}"
+
+
+def test_citation_version_matches_package_version() -> None:
+    from compliance_harness import __version__
+
+    citation = (REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8")
+    chart = (REPO_ROOT / "charts" / "enterprise-ai-compliance-harness" / "Chart.yaml").read_text(encoding="utf-8")
+    project = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert f"version: {__version__}" in citation
+    assert f'version = "{__version__}"' in project
+    assert f'appVersion: "{__version__}"' in chart
+    assert f"version: {__version__}" in chart

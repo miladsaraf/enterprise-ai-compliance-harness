@@ -201,3 +201,60 @@ async def test_streaming_custom_upstream_error_mode() -> None:
     # Keep an explicit reference to PolicyConfig to document that streaming uses the same policy config.
     assert PolicyConfig.model_fields["transparency"].annotation is not None
     assert httpx.__version__
+
+
+async def test_stream_cancelled_mid_stream_audits_aborted_and_chain_stays_valid(harness: Harness) -> None:
+    from compliance_harness.core.models import RequestMetadata
+
+    class HangingStream:
+        def __init__(self) -> None:
+            self.closed = False
+
+        async def aiter_chunks(self):
+            yield {
+                "id": "chatcmpl-cancel",
+                "model": "test-model",
+                "choices": [{"index": 0, "delta": {"content": "partial"}, "finish_reason": None}],
+            }
+            await asyncio.sleep(3600)
+
+        async def aclose(self) -> None:
+            self.closed = True
+
+    stream = HangingStream()
+    generator = harness.container.router._stream_generator(
+        upstream_stream=stream,
+        request_id="req-cancel",
+        tenant_id="default",
+        locale="en",
+        policy=harness.settings,
+        risk="limited_risk",
+        classification_category="art50_transparency",
+        rule_ids=[],
+        legal_references=[],
+        purpose=None,
+        metadata=RequestMetadata(locale="en"),
+        messages_out=[{"role": "user", "content": "hello"}],
+        mapping={},
+        redaction_count=0,
+        approval_info=None,
+        notice="This response comes from an AI system.",
+        warnings=[],
+        model_name="test-model",
+    )
+    await generator.__anext__()
+    chunk = await generator.__anext__()
+    assert "partial" in chunk
+    pending = asyncio.create_task(generator.__anext__())
+    await asyncio.sleep(0.05)
+    pending.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await pending
+    assert stream.closed is True
+
+    export = (await harness.client.get("/api/v1/reports/audit-export")).json()
+    assert [event["event_type"] for event in export["events"]] == ["stream_aborted"]
+    assert export["events"][0]["payload"]["partial_response_sha256"]
+    verification = (await harness.client.get("/api/v1/audit/verify")).json()
+    assert verification["valid"] is True
+    assert verification["event_count"] == 1

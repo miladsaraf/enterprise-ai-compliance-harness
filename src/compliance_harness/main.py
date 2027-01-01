@@ -245,12 +245,19 @@ class SecurityMiddleware:
         principal: Principal | None = None
         if raw_key:
             principal = await container.api_keys.resolve(raw_key)
-        if principal is None and not (protected and container.settings.auth.mode == "required"):
-            # Auth disabled: implicit tenant admin keeps local development and existing clients frictionless.
+        # Auth disabled: implicit tenant admin keeps local development frictionless. A bad key that was
+        # explicitly presented on a protected route stays unresolved so it is rejected below.
+        if (
+            principal is None
+            and not (protected and container.settings.auth.mode == "required")
+            and (not protected or not raw_key)
+        ):
             principal = Principal(tenant_id="default", role="admin")
 
         if protected:
-            if principal is None and container.settings.auth.mode == "required":
+            # A presented key that does not resolve (unknown, malformed or revoked) is always rejected,
+            # even when auth.mode is disabled, so revoked keys never fall back to the implicit admin.
+            if principal is None and (raw_key or container.settings.auth.mode == "required"):
                 reason = "invalid" if raw_key else "missing"
                 container.metrics.auth_rejections.labels(reason=reason).inc()
                 await self._send_error(

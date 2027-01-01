@@ -198,3 +198,52 @@ async def test_auth_me_returns_identity(tmp_path: Path) -> None:
         assert unauth.status_code == 401
         health = await harness.client.get("/api/v1/health")
         assert health.json()["auth_mode"] == "required"
+
+
+def _rewrite_zip(original_bytes: bytes, *, extra_files: dict[str, bytes] | None = None, manifest_extra: dict | None = None) -> bytes:
+    original = zipfile.ZipFile(io.BytesIO(original_bytes))
+    manifest = json.loads(original.read("manifest.json"))
+    if manifest_extra:
+        manifest["files"].update(manifest_extra)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as target:
+        for name in original.namelist():
+            data = original.read(name)
+            if name == "manifest.json":
+                data = json.dumps(manifest, indent=2, sort_keys=True).encode("utf-8")
+            target.writestr(name, data)
+        for name, data in (extra_files or {}).items():
+            target.writestr(name, data)
+    return buffer.getvalue()
+
+
+async def test_bundle_with_unlisted_file_is_invalid(harness: Harness) -> None:
+    response = await harness.client.get("/api/v1/reports/bundle")
+    tampered = _rewrite_zip(response.content, extra_files={"extra.txt": b"sneaky"})
+    result = verify_evidence_bundle(tampered)
+    assert result["valid"] is False
+    assert result["unlisted"] == ["extra.txt"]
+
+
+async def test_bundle_rejects_path_traversal_and_unsafe_members(harness: Harness) -> None:
+    response = await harness.client.get("/api/v1/reports/bundle")
+    traversal = _rewrite_zip(
+        response.content,
+        manifest_extra={"../evil.txt": {"sha256": "0" * 64, "size": 1}},
+    )
+    result = verify_evidence_bundle(traversal)
+    assert result["valid"] is False
+    assert "../evil.txt" in result["unsafe_paths"]
+    assert any("unsafe path in manifest" in error for error in result["errors"])
+
+    member = _rewrite_zip(response.content, extra_files={"../evil.txt": b"payload"})
+    member_result = verify_evidence_bundle(member)
+    assert member_result["valid"] is False
+    assert "../evil.txt" in member_result["unsafe_paths"]
+    assert any("unsafe path in archive" in error for error in member_result["errors"])
+
+    absolute = _rewrite_zip(
+        response.content,
+        manifest_extra={"/etc/passwd": {"sha256": "0" * 64, "size": 1}},
+    )
+    assert verify_evidence_bundle(absolute)["valid"] is False

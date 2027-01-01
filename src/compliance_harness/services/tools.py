@@ -262,7 +262,8 @@ class ToolGovernanceService:
                 tenant_id=tenant_id,
             )
         except Exception as exc:  # audit is mandatory, any failure fails closed
-            _logger.error("audit_write_failed", event_type=event_type, error=str(exc), request_id=request_id)
+            # Never echo raw exception text: database errors can include bound parameters (and content).
+            _logger.error("audit_write_failed", event_type=event_type, error_type=type(exc).__name__, request_id=request_id)
             raise AuditIntegrityError(
-                details={"event_type": event_type, "detail": str(exc)}, locale=locale
+                details={"event_type": event_type, "detail": "audit append failed"}, locale=locale
             ) from exc

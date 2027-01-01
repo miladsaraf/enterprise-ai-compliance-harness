@@ -6,7 +6,6 @@ from pathlib import Path
 
 import httpx
 import pytest
-from fastapi.testclient import TestClient
 
 from compliance_harness import ComplianceGateway
 from compliance_harness.main import create_app
@@ -301,7 +300,12 @@ async def test_audit_chain_detects_tampering_after_traffic(harness: Harness) -> 
     assert body["broken_at_seq"] == 2
 
 
+# The synchronous FastAPI TestClient currently emits a third-party StarletteDeprecationWarning about
+# httpx; it is tracked upstream and filtered for this single SDK roundtrip test.
+@pytest.mark.filterwarnings("ignore:Using .httpx. with .starlette.testclient. is deprecated")
 def test_sdk_roundtrip(tmp_path: Path) -> None:
+    from fastapi.testclient import TestClient
+
     settings = make_settings(tmp_path)
     upstream = FakeUpstream()
     app = create_app(settings, upstream_transport=httpx.MockTransport(upstream.handler))

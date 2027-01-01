@@ -30,7 +30,7 @@ jobs:
 
       - name: Validate YAML, policy and configuration
         run: |
-          .venv/bin/python -c "import yaml, pathlib; [yaml.safe_load(pathlib.Path(f).read_text()) for f in ['config.yaml', 'docker-compose.yml', 'ops/otel-collector.yaml', '.github/workflows/ci.yml', '.github/workflows/release.yml', 'charts/enterprise-ai-compliance-harness/Chart.yaml', 'charts/enterprise-ai-compliance-harness/values.yaml']]; print('yaml ok')"
+          .venv/bin/python -c "import yaml, pathlib; [yaml.safe_load(pathlib.Path(f).read_text()) for f in ['config.yaml', 'hf_space/config.yaml', 'docker-compose.yml', 'ops/otel-collector.yaml', '.github/workflows/ci.yml', '.github/workflows/release.yml', '.github/workflows/docs.yml', '.github/dependabot.yml', '.github/ISSUE_TEMPLATE/bug_report.yml', '.github/ISSUE_TEMPLATE/feature_request.yml', 'charts/enterprise-ai-compliance-harness/Chart.yaml', 'charts/enterprise-ai-compliance-harness/values.yaml']]; print('yaml ok')"
           .venv/bin/ai-harness policy validate config.yaml
           .venv/bin/ai-harness check-config
 

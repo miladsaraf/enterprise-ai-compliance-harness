@@ -1,0 +1,66 @@
+# Enterprise AI Compliance Harness
+
+> Self-hosted EU AI Act (Regulation (EU) 2024/1689) and GDPR runtime enforcement and evidence gateway. It sits in front of any OpenAI-compatible model endpoint and enforces prohibited-practice blocking (Art. 5), human approval for high-risk use (Art. 14), reversible PII redaction, RAG grounding gates, tool-call governance, transparency disclosure (Art. 50), SSE streaming, signed evidence packs and a tamper-evident SHA-256 hash-chained audit trail.
+
+License: MIT. Author: Milad Saraf <info@miladsaraf.com>. Version: 1.1.0.
+Repository: https://github.com/miladsaraf/enterprise-ai-compliance-harness
+Documentation: https://miladsaraf.github.io/enterprise-ai-compliance-harness/
+Container image: ghcr.io/miladsaraf/enterprise-ai-compliance-harness
+Disclaimer: technical runtime enforcement and evidence only; not legal advice, a legal opinion, or a regulatory certification.
+
+## Architecture
+
+- Security middleware: API key auth (`x-api-key` or Bearer, SHA-256 hashed keys with `aih_` prefix), RBAC roles (`admin`, `reviewer`, `auditor`, `client`), tenant isolation, token-bucket rate limiting, security headers, request IDs.
+- Deterministic risk classifier: Art. 5 prohibited rules -> 403 block; Annex III / Annex I high-risk -> Art. 14 approval queue; Art. 50 transparency triggers -> localized disclosure.
+- Compliance pipeline: reversible PII redaction (`llm-pii-shield`), upstream OpenAI-compatible call (JSON or SSE), placeholder-safe PII restoration, RAG grounding/citation/injection gate (`rag-grounding-gate`), hash-only audit append (SQLite or PostgreSQL via Alembic), Prometheus metrics, OpenTelemetry traces.
+- Evidence: signed ZIP pack with manifest (policy hash, checksums, optional HMAC-SHA256), Annex IV draft, Art. 49 register, audit chain + verification, CycloneDX CBOM (`pqc-cbom-scan`), FRIA checklist and disclaimer.
+- Deployment: Dockerfile, Docker Compose (PostgreSQL 16 + OpenTelemetry Collector + Jaeger), Helm chart (`charts/enterprise-ai-compliance-harness/`), GitHub Actions CI/release/docs workflows.
+
+## API endpoints
+
+- `POST /api/v1/chat/completions` — OpenAI-compatible gateway, `stream: true` SSE.
+- `GET /api/v1/health` — status, policy version/hash, auth mode, adapter matrix.
+- `GET /api/v1/auth/me` — caller tenant/role for the active key.
+- `POST /api/v1/policy/simulate` — dry-run classification, PII preview and Art. 14/50 decisions.
+- `GET /api/v1/register/purposes` — Art. 49 / Art. 6(3) purpose register.
+- `GET /api/v1/approvals`, `GET /api/v1/approvals/{ticket_id}`, `POST /api/v1/approvals/{ticket_id}/approve`, `POST /api/v1/approvals/{ticket_id}/reject` — tenant-scoped Art. 14 queue.
+- `POST /api/v1/tools/evaluate` — `ALLOW | BLOCK | REQUIRE_APPROVAL` with argument redaction.
+- `GET /api/v1/audit/verify` — hash-chain verification.
+- `GET /api/v1/reports/inventory`, `/audit-export`, `/cbom`, `/bundle` — Annex IV inventory, hash-only audit export, CycloneDX CBOM, signed evidence pack ZIP.
+- `GET /metrics` — Prometheus metrics (no prompts, PII or tenant IDs in labels).
+- `/console/` — zero-build European Web Console (DE/EN/FR, light/dark, Policy Simulator with sample scenarios, approvals, audit & evidence).
+
+## CLI
+
+Global option order: `ai-harness --config <file> <command>`.
+
+- `ai-harness serve | check-config | inspect`
+- `ai-harness audit verify | export`
+- `ai-harness keys create --tenant <id> --role <role> --name <label> | keys list | keys revoke <key_id>`
+- `ai-harness policy validate <file> | policy diff <old> <new> | policy hash <file>`
+- `ai-harness report inventory | audit-export | cbom | bundle --out <zip> | verify-bundle <zip>`
+- `ai-harness export-register`
+
+## Integrated ecosystem packages
+
+- `llm-pii-shield` (`pii`) — reversible PII redaction and restoration.
+- `rag-grounding-gate` (`rag`) — grounding, citation and prompt-injection checks.
+- `agent-approval` (`hitl`) — human-in-the-loop file gate behind the approval queue.
+- `pqc-cbom-scan` (`pqc`) — post-quantum cryptography scan rendered as CycloneDX CBOM.
+- `llm-edge-runtime` (`edge`) — edge/budget-aware runtime adapter.
+
+## Benchmarks (local, in-process ASGI with deterministic mock upstream)
+
+Context: Apple M2, 8 CPUs, macOS 27.3 arm64, CPython 3.12.4, 150 iterations after 20 warmup, rate limiting disabled. Overhead only; excludes real model and network latency.
+
+- `baseline_pass_through`: p50 0.064 ms, p95 0.100 ms, p99 0.316 ms, 6114.87 req/s.
+- `full_compliance`: p50 1.469 ms, p95 1.627 ms, p99 1.907 ms, 671.90 req/s.
+- `streaming`: p50 1.653 ms, p95 1.803 ms, p99 1.898 ms, 598.27 req/s.
+
+## Documentation files
+
+- `README.md` (English), `README.de.md`, `README.fr.md`, `README.it.md`, `README.es.md`
+- `docs/index.md`, `docs/architecture.md`, `docs/eu-ai-act-mapping.md`, `docs/security-and-rbac.md`
+- `docs/policy-as-code.md`, `docs/deployment.md`, `docs/sdk-and-cli.md`, `docs/benchmarks.md`, `docs/runbook.md`
+- `hf_space/` — zero-LLM, zero-API-key Gradio playground (classifier, PII preview, policy simulation, hash-chain tamper demo)
+- `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `CITATION.cff`

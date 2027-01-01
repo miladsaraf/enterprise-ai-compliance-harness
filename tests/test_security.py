@@ -304,3 +304,64 @@ def test_cli_keys_create_list_revoke(tmp_path: Path) -> None:
 
     missing = runner.invoke(cli_app, ["--config", str(config), "keys", "revoke", "does-not-exist"])
     assert missing.exit_code == 1
+
+
+async def test_invalid_or_revoked_key_is_rejected_even_when_auth_disabled(tmp_path: Path) -> None:
+    # auth.mode=disabled keeps local development frictionless, but a presented bad key must never
+    # silently fall back to the implicit default-tenant admin principal.
+    settings = make_settings(tmp_path, {"auth": {"mode": "disabled"}})
+    async with running_harness(settings) as harness:
+        record, raw = await harness.container.api_keys.create_key(tenant_id="acme", role="admin", name="temp")
+        valid = await harness.client.get("/api/v1/register/purposes", headers={"x-api-key": raw})
+        assert valid.status_code == 200
+
+        revoked = await harness.container.api_keys.revoke(record.id, tenant_id="acme")
+        assert revoked is not None and revoked.revoked_at is not None
+        rejected = await harness.client.get(
+            "/api/v1/register/purposes", headers={"x-api-key": raw, "accept-language": "en"}
+        )
+        assert rejected.status_code == 401
+        assert rejected.json()["error"]["code"] == "authentication_required"
+
+        invalid = await harness.client.get("/api/v1/register/purposes", headers={"x-api-key": "aih_unknown"})
+        assert invalid.status_code == 401
+
+        # Requests without a key still use the implicit default-tenant admin.
+        anonymous = await harness.client.get("/api/v1/register/purposes")
+        assert anonymous.status_code == 200
+
+
+async def test_api_key_resolution_uses_constant_time_comparison(tmp_path: Path, monkeypatch) -> None:
+    import compliance_harness.services.security as security_module
+
+    settings = make_settings(tmp_path, AUTH_REQUIRED)
+    async with running_harness(settings) as harness:
+        raw = await _create_key(harness, "acme", "client")
+        seen: list[tuple[str, str]] = []
+        original = security_module.hmac.compare_digest
+
+        def spy(left: str, right: str) -> bool:
+            seen.append((left, right))
+            return original(left, right)
+
+        monkeypatch.setattr(security_module.hmac, "compare_digest", spy)
+        principal = await harness.container.api_keys.resolve(raw)
+        assert principal is not None
+        assert principal.tenant_id == "acme"
+        assert seen == [(hash_api_key(raw), hash_api_key(raw))]
+
+
+async def test_audit_failure_response_does_not_echo_exception_text(harness: Harness) -> None:
+    async def failing_append(*args, **kwargs):
+        raise RuntimeError("sensitive raw prompt value")
+
+    original = harness.container.audit.append
+    harness.container.audit.append = failing_append  # type: ignore[method-assign]
+    try:
+        response = await harness.chat("hello", metadata={"locale": "en"})
+    finally:
+        harness.container.audit.append = original  # type: ignore[method-assign]
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "audit_failed"
+    assert "sensitive raw prompt value" not in response.text
+    assert response.json()["error"]["compliance"]["detail"] == "audit append failed"

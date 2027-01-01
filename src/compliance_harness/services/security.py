@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import secrets
 import threading
 import time
@@ -82,7 +83,8 @@ class ApiKeyService:
                     select(ApiKey).where(ApiKey.key_hash == digest, ApiKey.revoked_at.is_(None))
                 )
             ).scalar_one_or_none()
-            if key is None:
+            # Compare the stored digest in constant time as a second line of defence next to the SQL lookup.
+            if key is None or not hmac.compare_digest(key.key_hash, digest):
                 return None
             now = datetime.now(UTC)
             last = key.last_used_at
