@@ -14,6 +14,9 @@ errors:
   upstream_failed: "Le modèle en amont n'est pas joignable ({detail})."
   audit_failed: "Le journal d'audit n'a pas pu être écrit. La requête a été bloquée."
   config_invalid: "Configuration invalide : {detail}"
+  authentication_required: "Authentification requise : une clé API valide est absente ou invalide."
+  authorization_denied: "Accès refusé : le rôle '{role}' ne peut pas effectuer cette action."
+  rate_limited: "Limite de débit dépassée. Réessayez après {retry_after} secondes."
   internal_error: "Erreur interne du serveur."
 
 register:

@@ -127,6 +127,7 @@ class AuditLog:
         request_id: str | None = None,
         locale: str | None = None,
         risk_level: str | None = None,
+        tenant_id: str = "default",
     ) -> AuditRecord | None:
         if not self.enabled:
             return None
@@ -146,6 +147,7 @@ class AuditLog:
                             request_id=request_id,
                             locale=locale,
                             risk_level=risk_level,
+                            tenant_id=tenant_id,
                         )
                         break
                     except IntegrityError as exc:
@@ -172,6 +174,7 @@ class AuditLog:
         request_id: str | None,
         locale: str | None,
         risk_level: str | None,
+        tenant_id: str,
     ) -> AuditRecord:
         async with self._sessions() as session:
             tail = (
@@ -189,6 +192,7 @@ class AuditLog:
             row = AuditEvent(
                 seq=seq,
                 created_at=created_at,
+                tenant_id=tenant_id,
                 event_type=event_type,
                 request_id=request_id,
                 locale=locale,
@@ -231,15 +235,25 @@ class AuditLog:
             signature_mode=self.signature_mode,
         )
 
-    async def export(self, *, limit: int = 200, offset: int = 0) -> tuple[list[dict[str, Any]], int, AuditVerification]:
-        """Export a hash-only slice of the audit trail plus full-chain verification."""
+    async def export(
+        self,
+        *,
+        limit: int = 200,
+        offset: int = 0,
+        tenant_id: str | None = None,
+    ) -> tuple[list[dict[str, Any]], int, AuditVerification]:
+        """Export a hash-only slice of the audit trail plus full-chain verification.
+
+        tenant_id filters the exported events and total; chain verification stays global.
+        """
         async with self._sessions() as session:
-            total = int((await session.execute(select(func.count()).select_from(AuditEvent))).scalar_one())
-            rows = (
-                await session.execute(
-                    select(AuditEvent).order_by(AuditEvent.seq.asc()).limit(limit).offset(offset)
-                )
-            ).scalars().all()
+            count_query = select(func.count()).select_from(AuditEvent)
+            rows_query = select(AuditEvent).order_by(AuditEvent.seq.asc())
+            if tenant_id is not None:
+                count_query = count_query.where(AuditEvent.tenant_id == tenant_id)
+                rows_query = rows_query.where(AuditEvent.tenant_id == tenant_id)
+            total = int((await session.execute(count_query)).scalar_one())
+            rows = (await session.execute(rows_query.limit(limit).offset(offset))).scalars().all()
         verification = await self.verify()
         events: list[dict[str, Any]] = []
         for row in rows:
@@ -252,6 +266,7 @@ class AuditLog:
                 {
                     "seq": row.seq,
                     "created_at": row.created_at.isoformat(),
+                    "tenant_id": row.tenant_id,
                     "event_type": row.event_type,
                     "request_id": row.request_id,
                     "locale": row.locale,

@@ -40,6 +40,22 @@ class ServiceConfig(BaseModel):
     log_level: str = "INFO"
 
 
+class AuthConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: Literal["disabled", "required"] = "disabled"
+    header_name: str = "x-api-key"
+
+
+class RateLimitConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = True
+    requests_per_minute: int = Field(default=120, ge=1)
+    burst: int = Field(default=30, ge=1)
+    backend: Literal["memory"] = "memory"
+
+
 class UpstreamConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -172,7 +188,8 @@ class ClassificationRule(BaseModel):
     category: str
     legal_reference: str
     description: str = ""
-    patterns: list[str] = Field(min_length=1)
+    patterns: list[str] = Field(default_factory=list)
+    keywords: list[str] = Field(default_factory=list)
 
     @field_validator("id")
     @classmethod
@@ -180,6 +197,42 @@ class ClassificationRule(BaseModel):
         if not value or not value.replace("_", "").replace("-", "").isalnum():
             raise ValueError("rule id must contain only letters, digits, '_' or '-'")
         return value
+
+    @model_validator(mode="after")
+    def _validate_matchers(self) -> ClassificationRule:
+        if not self.patterns and not self.keywords:
+            raise ValueError(f"rule '{self.id}' needs at least one pattern or keyword")
+        for pattern in self.patterns:
+            try:
+                re.compile(pattern, re.IGNORECASE)
+            except re.error as exc:
+                raise ValueError(f"invalid regex in rule '{self.id}': {exc}") from exc
+        return self
+
+
+class ExceptionRecord(BaseModel):
+    """Documented Art. 6(3) exception: records why a use case is not high-risk despite Annex III."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    system_or_purpose: str
+    justification: str
+    legal_basis: str = "Art. 6(3) Regulation (EU) 2024/1689"
+    approved_by: str
+    date: str
+    rule_ids: list[str] = Field(default_factory=list)
+    active: bool = True
+
+
+class TenantPolicyOverride(BaseModel):
+    """Per-tenant policy overlay: extra rules, disabled base rules, fail-mode overrides."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    extra_rules: list[ClassificationRule] = Field(default_factory=list)
+    disabled_rule_ids: list[str] = Field(default_factory=list)
+    fail_mode_by_risk: dict[RiskLevel, FailMode] = Field(default_factory=dict)
 
 
 class Purpose(BaseModel):
@@ -217,6 +270,7 @@ class TransparencyConfig(BaseModel):
 
     disclosures: dict[str, str]
     synthetic_notice: dict[str, str] = Field(default_factory=dict)
+    stream_final_marker: bool = True
 
 
 def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
@@ -229,11 +283,89 @@ def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any
     return merged
 
 
+BUNDLE_API_VERSION = "compliance.miladsaraf.com/v1"
+_CONFIG_FIELDS = frozenset(
+    {
+        "policy_version",
+        "default_locale",
+        "supported_locales",
+        "default_risk_level",
+        "default_legal_reference",
+        "fail_mode_by_risk",
+        "rules",
+        "purposes",
+        "transparency",
+        "adapters",
+        "service",
+        "upstream",
+        "audit",
+        "system",
+        "tools",
+        "tenant_overrides",
+        "exceptions",
+        "auth",
+        "rate_limit",
+    }
+)
+
+
+def unwrap_bundle_data(data: dict[str, Any]) -> dict[str, Any]:
+    """Accept either a flat config mapping or a versioned PolicyBundle envelope (apiVersion/kind/spec)."""
+    from compliance_harness.core.exceptions import ConfigError
+
+    if not any(key in data for key in ("apiVersion", "kind", "spec")):
+        return data
+    api_version = data.get("apiVersion")
+    kind = data.get("kind")
+    if api_version != BUNDLE_API_VERSION or kind != "PolicyBundle":
+        raise ConfigError(
+            f"unsupported policy bundle: expected apiVersion '{BUNDLE_API_VERSION}' and kind 'PolicyBundle'"
+        )
+    spec = data.get("spec")
+    if not isinstance(spec, dict):
+        raise ConfigError("policy bundle spec must be a mapping")
+    metadata = data.get("metadata") or {}
+    if not isinstance(metadata, dict):
+        raise ConfigError("policy bundle metadata must be a mapping")
+    unwrapped = copy.deepcopy(spec)
+    version = metadata.get("version")
+    if isinstance(version, str) and version:
+        unwrapped.setdefault("policy_version", version)
+    return unwrapped
+
+
+def apply_env_overrides(data: dict[str, Any]) -> dict[str, Any]:
+    """Overlay AIH_* environment variables on loaded YAML data (AIH_SERVICE__PORT maps to service.port)."""
+    merged = copy.deepcopy(data)
+    for env_key, env_value in os.environ.items():
+        if not env_key.startswith("AIH_") or env_key == "AIH_CONFIG":
+            continue
+        parts = [part.lower() for part in env_key[len("AIH_") :].split("__") if part]
+        if not parts or parts[0] not in _CONFIG_FIELDS:
+            continue
+        node: dict[str, Any] = merged
+        for index, part in enumerate(parts[:-1]):
+            child = node.get(part)
+            if child is None:
+                child = {}
+                node[part] = child
+            if not isinstance(child, dict):
+                break
+            node = child
+            if index == len(parts) - 2:
+                node[parts[-1]] = env_value
+        else:
+            if len(parts) == 1:
+                merged[parts[0]] = env_value
+    return merged
+
+
 class PolicyConfig(BaseSettings):
     """Complete runtime policy. Every compliance-relevant field feeds the policy SHA-256 hash."""
 
     model_config = SettingsConfigDict(env_prefix="AIH_", env_nested_delimiter="__", extra="ignore")
 
+    policy_version: str = "1.0.0"
     default_locale: str = "de"
     supported_locales: list[str] = Field(default_factory=lambda: ["de", "en", "fr"])
     default_risk_level: RiskLevel = "limited_risk"
@@ -249,6 +381,10 @@ class PolicyConfig(BaseSettings):
     audit: AuditConfig = Field(default_factory=AuditConfig)
     system: SystemConfig = Field(default_factory=SystemConfig)
     tools: ToolsConfig = Field(default_factory=ToolsConfig)
+    auth: AuthConfig = Field(default_factory=AuthConfig)
+    rate_limit: RateLimitConfig = Field(default_factory=RateLimitConfig)
+    tenant_overrides: dict[str, TenantPolicyOverride] = Field(default_factory=dict)
+    exceptions: list[ExceptionRecord] = Field(default_factory=list)
 
     @field_validator("supported_locales")
     @classmethod
@@ -281,6 +417,15 @@ class PolicyConfig(BaseSettings):
         duplicates = sorted({purpose_id for purpose_id in purpose_ids if purpose_ids.count(purpose_id) > 1})
         if duplicates:
             raise ValueError(f"duplicate purpose ids: {', '.join(duplicates)}")
+        base_ids = set(rule_ids)
+        for tenant_id, override in self.tenant_overrides.items():
+            extra_ids = [rule.id for rule in override.extra_rules]
+            duplicates = sorted({rule_id for rule_id in extra_ids if extra_ids.count(rule_id) > 1})
+            if duplicates:
+                raise ValueError(f"duplicate tenant rule ids for '{tenant_id}': {', '.join(duplicates)}")
+            collisions = sorted(base_ids.intersection(extra_ids))
+            if collisions:
+                raise ValueError(f"tenant '{tenant_id}' redefines base rule ids: {', '.join(collisions)}")
         return self
 
     @property
@@ -291,6 +436,7 @@ class PolicyConfig(BaseSettings):
     def digest_payload(self) -> dict[str, Any]:
         """Policy-relevant sections only. Operational settings and secrets never enter the hash."""
         return {
+            "policy_version": self.policy_version,
             "default_locale": self.default_locale,
             "supported_locales": sorted(self.supported_locales),
             "default_risk_level": self.default_risk_level,
@@ -303,6 +449,8 @@ class PolicyConfig(BaseSettings):
             "audit": self.audit.model_dump(),
             "system": self.system.model_dump(),
             "tools": self.tools.model_dump(),
+            "tenant_overrides": {key: value.model_dump() for key, value in sorted(self.tenant_overrides.items())},
+            "exceptions": [record.model_dump() for record in sorted(self.exceptions, key=lambda item: item.id)],
         }
 
     def purpose(self, purpose_id: str) -> Purpose | None:
@@ -324,8 +472,10 @@ class PolicyConfig(BaseSettings):
             raise ConfigError(f"cannot parse {config_path}: {exc}") from exc
         if not isinstance(data, dict):
             raise ConfigError(f"configuration root must be a mapping: {config_path}")
+        data = unwrap_bundle_data(data)
         if overrides:
             data = _deep_merge(data, overrides)
+        data = apply_env_overrides(data)
         try:
             return cls(**data)
         except ValidationError as exc:

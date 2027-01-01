@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 
 from compliance_harness.config import ClassificationRule, PolicyConfig
 from compliance_harness.core.classifier import RiskClassifier, escalate_risk
@@ -75,12 +76,23 @@ def test_escalate_risk() -> None:
 
 
 def test_invalid_regex_fails_at_construction() -> None:
-    broken = ClassificationRule(
+    with pytest.raises(ValidationError):
+        ClassificationRule(
+            id="broken",
+            risk_level="high_risk",
+            category="test",
+            legal_reference="Art. 6",
+            patterns=["(unclosed"],
+        )
+    # A rule bypassing Pydantic validation is still rejected by the classifier constructor.
+    broken = ClassificationRule.model_construct(
         id="broken",
         risk_level="high_risk",
         category="test",
         legal_reference="Art. 6",
+        description="",
         patterns=["(unclosed"],
+        keywords=[],
     )
     with pytest.raises(ConfigError):
         RiskClassifier([broken])

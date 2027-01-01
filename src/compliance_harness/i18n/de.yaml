@@ -14,6 +14,9 @@ errors:
   upstream_failed: "Das vorgeschaltete Modell ist nicht erreichbar ({detail})."
   audit_failed: "Das Audit-Protokoll konnte nicht geschrieben werden. Die Anfrage wurde blockiert."
   config_invalid: "Ungültige Konfiguration: {detail}"
+  authentication_required: "Authentifizierung erforderlich: gültiger API-Schlüssel fehlt oder ist ungültig."
+  authorization_denied: "Zugriff verweigert: die Rolle '{role}' darf diese Aktion nicht ausführen."
+  rate_limited: "Rate-Limit überschritten. Wiederholen Sie die Anfrage nach {retry_after} Sekunden."
   internal_error: "Interner Serverfehler."
 
 register:

@@ -34,6 +34,19 @@ audit:
   # Hash-only records by default (data minimisation). Enable only with a legal basis for retention.
   store_content: false
   signing_key_env: "AIH_AUDIT_SIGNING_KEY"
+# API key authentication. 'disabled' keeps local development frictionless (implicit tenant
+# 'default' with role 'admin'); set to 'required' in production and create keys with
+# 'ai-harness keys create'. Roles: admin, reviewer, auditor, client.
+auth:
+  mode: disabled
+  header_name: x-api-key
+
+# Per-tenant token-bucket rate limit for /api/* requests.
+rate_limit:
+  enabled: true
+  requests_per_minute: 120
+  burst: 30
+  backend: memory
 
 adapters:
   pii:
@@ -197,7 +210,7 @@ rules:
     legal_reference: "Art. 6(2) + Annex III(7) Regulation (EU) 2024/1689"
     description: "Migration, asylum and border control management."
     patterns:
-      - '(asylum|visa|migration|residence permit) .{0,40}(decision|risk|eligib|application)'
+      - '(asylum|entry permit|migration|residence permit) .{0,40}(decision|risk|eligib|application)'
       - 'border control .{0,40}(biometric|risk|profiling)'
   - id: annex3_law_enforcement
     risk_level: high_risk

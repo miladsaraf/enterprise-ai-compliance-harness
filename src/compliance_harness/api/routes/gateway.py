@@ -3,10 +3,9 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
-from compliance_harness.api.deps import Container
-from compliance_harness.core.exceptions import InvalidRequestError
+from compliance_harness.api.deps import ClientRole, Container
 from compliance_harness.core.models import ChatCompletionRequest, ChatCompletionResponse, ErrorResponse
 from compliance_harness.core.transparency import TransparencyService
 
@@ -24,29 +23,33 @@ router = APIRouter(prefix="/api/v1", tags=["gateway"])
         502: {"model": ErrorResponse},
         503: {"model": ErrorResponse},
     },
-    summary="OpenAI-compatible chat completion with EU AI Act enforcement",
+    summary="OpenAI-compatible chat completion with EU AI Act enforcement (JSON or SSE when stream=true)",
 )
 async def chat_completions(
     payload: ChatCompletionRequest,
     request: Request,
+    principal: ClientRole,
     container: Container,
-) -> JSONResponse:
+) -> Response:
     explicit_locale = (payload.metadata.locale if payload.metadata else None) or request.headers.get("x-ai-locale")
-    locale = container.translator.negotiate(request.headers.get("accept-language"), explicit_locale)
+    request_id = getattr(request.state, "request_id", None) or uuid.uuid4().hex
     if payload.stream:
-        raise InvalidRequestError(
-            message_key="errors.stream_not_supported",
-            details={"param": "stream"},
-            locale=locale,
+        return await container.router.handle_chat_stream(
+            payload,
+            request_id=request_id,
+            accept_language=request.headers.get("accept-language"),
+            header_purpose=request.headers.get("x-ai-purpose"),
+            header_locale=explicit_locale,
+            tenant_id=principal.tenant_id,
         )
 
-    request_id = getattr(request.state, "request_id", None) or uuid.uuid4().hex
     response = await container.router.handle_chat(
         payload,
         request_id=request_id,
         accept_language=request.headers.get("accept-language"),
         header_purpose=request.headers.get("x-ai-purpose"),
         header_locale=explicit_locale,
+        tenant_id=principal.tenant_id,
     )
     headers = TransparencyService.response_headers(
         request_id=request_id,

@@ -14,6 +14,9 @@ errors:
   upstream_failed: "The upstream model is not reachable ({detail})."
   audit_failed: "The audit log could not be written. The request was blocked."
   config_invalid: "Invalid configuration: {detail}"
+  authentication_required: "Authentication required: a valid API key is missing or invalid."
+  authorization_denied: "Access denied: role '{role}' cannot perform this action."
+  rate_limited: "Rate limit exceeded. Retry after {retry_after} seconds."
   internal_error: "Internal server error."
 
 register:

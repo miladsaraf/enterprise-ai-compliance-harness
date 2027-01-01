@@ -26,6 +26,8 @@ WORKDIR /app
 
 COPY --from=builder /opt/venv /opt/venv
 COPY config.yaml ./config.yaml
+COPY alembic.ini ./alembic.ini
+COPY migrations ./migrations
 COPY src ./src
 
 RUN mkdir -p /app/data && chown -R harness:harness /app
@@ -37,4 +39,4 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
     CMD ["python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/api/v1/health', timeout=2).status == 200 else 1)"]
 
-CMD ["ai-harness", "serve", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["sh", "-c", "alembic upgrade head && ai-harness serve --host 0.0.0.0 --port 8080"]

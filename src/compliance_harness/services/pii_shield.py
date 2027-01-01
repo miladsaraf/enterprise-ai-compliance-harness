@@ -35,3 +35,34 @@ class PIIShieldService:
         if not self.adapter.enabled or not mapping:
             return text, False
         return self.adapter.restore(text, mapping), True
+
+
+class StreamRestorer:
+    """Restores PII placeholders in incremental text without splitting a placeholder across chunks."""
+
+    def __init__(self, service: PIIShieldService, mapping: Mapping[str, str]) -> None:
+        self._service = service
+        self._mapping = dict(mapping)
+        self._buffer = ""
+        self.restored = False
+
+    def feed(self, delta: str) -> str:
+        self._buffer += delta
+        hold_from = self._buffer.rfind("<")
+        if hold_from != -1 and ">" not in self._buffer[hold_from:]:
+            emit, self._buffer = self._buffer[:hold_from], self._buffer[hold_from:]
+        else:
+            emit, self._buffer = self._buffer, ""
+        if not emit:
+            return ""
+        text, changed = self._service.restore_text(emit, self._mapping)
+        self.restored = self.restored or changed
+        return text
+
+    def flush(self) -> str:
+        if not self._buffer:
+            return ""
+        emit, self._buffer = self._buffer, ""
+        text, changed = self._service.restore_text(emit, self._mapping)
+        self.restored = self.restored or changed
+        return text

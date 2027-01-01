@@ -17,7 +17,9 @@ from compliance_harness.i18n import Translator
 from compliance_harness.services.adapters import AdapterRegistry
 from compliance_harness.services.approvals import ApprovalService
 from compliance_harness.services.pii_shield import PIIShieldService
+from compliance_harness.services.policy_bundle import TenantPolicyRegistry
 from compliance_harness.telemetry.audit import AuditLog
+from compliance_harness.telemetry.metrics import HarnessMetrics
 
 _logger = structlog.get_logger("compliance_harness.tools")
 
@@ -45,6 +47,8 @@ class ToolGovernanceService:
         approvals: ApprovalService,
         audit: AuditLog,
         translator: Translator,
+        policies: TenantPolicyRegistry | None = None,
+        metrics: HarnessMetrics | None = None,
     ) -> None:
         self._policy = policy
         self._classifier = classifier
@@ -53,20 +57,27 @@ class ToolGovernanceService:
         self._approvals = approvals
         self._audit = audit
         self._translator = translator
-        self._rules = tuple(
-            (rule, re.compile(rule.tool_pattern, re.IGNORECASE)) for rule in policy.tools.rules
-        )
+        self._policies = policies or TenantPolicyRegistry(policy)
+        self._metrics = metrics
 
     async def evaluate(
-        self, request: ToolEvaluateRequest, *, request_id: str, locale: str
+        self,
+        request: ToolEvaluateRequest,
+        *,
+        request_id: str,
+        locale: str,
+        tenant_id: str = "default",
     ) -> ToolEvaluateResponse:
         warnings: list[str] = []
+        policy = self._policies.policy_for(tenant_id)
+        classifier = self._policies.classifier_for(tenant_id)
+        rules = tuple((rule, re.compile(rule.tool_pattern, re.IGNORECASE)) for rule in policy.tools.rules)
         arguments = copy.deepcopy(request.arguments)
         redacted_arguments, redaction_count, redaction_ok = self._redact_arguments(arguments, warnings, locale)
 
-        purpose = self._resolve_purpose(request.purpose_id, locale)
+        purpose = self._resolve_purpose(policy, request.purpose_id, locale)
         tool_text = f"{request.tool}\n{_canonical(redacted_arguments)}"
-        classification = self._classifier.classify(tool_text)
+        classification = classifier.classify(tool_text)
 
         risk: RiskLevel = classification.risk_level
         if request.risk_tier is not None:
@@ -74,7 +85,7 @@ class ToolGovernanceService:
         if purpose is not None:
             risk = escalate_risk(risk, purpose.risk_level)
 
-        matched_rule = next((rule for rule, pattern in self._rules if pattern.search(request.tool)), None)
+        matched_rule = next((rule for rule, pattern in rules if pattern.search(request.tool)), None)
         if matched_rule is not None:
             risk = escalate_risk(risk, matched_rule.risk_level)
 
@@ -96,10 +107,10 @@ class ToolGovernanceService:
             rule_id = matched_rule.id
             policy_reason = matched_rule.reason
         elif risk == "high_risk":
-            decision = self._policy.tools.high_risk_decision
+            decision = policy.tools.high_risk_decision
             policy_reason = "High-risk tool context requires the configured review decision."
         else:
-            decision = self._policy.tools.default_decision
+            decision = policy.tools.default_decision
         if request.require_approval and decision == "ALLOW":
             decision = "REQUIRE_APPROVAL"
 
@@ -123,6 +134,7 @@ class ToolGovernanceService:
                     "agent_role": request.agent_role,
                 },
                 waiting=False,
+                tenant_id=tenant_id,
             )
 
         message = self._translator.translate(
@@ -132,6 +144,7 @@ class ToolGovernanceService:
         )
         audit_payload: dict[str, Any] = {
             "request_id": request_id,
+            "tenant_id": tenant_id,
             "tool": request.tool,
             "agent_role": request.agent_role,
             "decision": decision,
@@ -147,8 +160,17 @@ class ToolGovernanceService:
         if redaction_ok:
             audit_payload["redacted_arguments"] = redacted_arguments
         record = await self._audit_or_fail(
-            "tool_evaluated", audit_payload, request_id=request_id, locale=locale, risk_level=risk
+            "tool_evaluated",
+            audit_payload,
+            request_id=request_id,
+            locale=locale,
+            risk_level=risk,
+            tenant_id=tenant_id,
         )
+        if self._metrics is not None:
+            self._metrics.tool_evaluations.labels(decision=decision).inc()
+            if redaction_count:
+                self._metrics.pii_redactions.inc(redaction_count)
         return ToolEvaluateResponse(
             request_id=request_id,
             locale=locale,
@@ -168,10 +190,10 @@ class ToolGovernanceService:
             adapter_warnings=warnings,
         )
 
-    def _resolve_purpose(self, purpose_id: str | None, locale: str) -> Any:
+    def _resolve_purpose(self, policy: PolicyConfig, purpose_id: str | None, locale: str) -> Any:
         if purpose_id is None:
             return None
-        purpose = self._policy.purpose(purpose_id)
+        purpose = policy.purpose(purpose_id)
         if purpose is None:
             raise PurposeError(
                 params={"purpose_id": purpose_id},
@@ -219,13 +241,25 @@ class ToolGovernanceService:
         return arguments, len(mapping), True
 
     async def _audit_or_fail(
-        self, event_type: str, payload: dict[str, Any], *, request_id: str, locale: str, risk_level: str
+        self,
+        event_type: str,
+        payload: dict[str, Any],
+        *,
+        request_id: str,
+        locale: str,
+        risk_level: str,
+        tenant_id: str = "default",
     ) -> Any:
         if not self._audit.enabled:
             return None
         try:
             return await self._audit.append(
-                event_type, payload, request_id=request_id, locale=locale, risk_level=risk_level
+                event_type,
+                payload,
+                request_id=request_id,
+                locale=locale,
+                risk_level=risk_level,
+                tenant_id=tenant_id,
             )
         except Exception as exc:  # audit is mandatory, any failure fails closed
             _logger.error("audit_write_failed", event_type=event_type, error=str(exc), request_id=request_id)

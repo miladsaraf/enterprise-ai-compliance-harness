@@ -154,6 +154,7 @@ class ApprovalCounts(BaseModel):
 
 class ApprovalTicketResponse(BaseModel):
     id: str
+    tenant_id: str = "default"
     request_id: str | None = None
     source: str
     status: Literal["pending", "approved", "rejected"]
@@ -228,6 +229,56 @@ class ToolEvaluateResponse(BaseModel):
     redacted_arguments: dict[str, Any] | None = None
     redaction_count: int = 0
     ticket_id: str | None = None
+    audit_seq: int | None = None
+    audit_hash: str | None = None
+    adapter_warnings: list[str] = Field(default_factory=list)
+
+
+class PolicySimulateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prompt: str = Field(default="", max_length=20000)
+    purpose_id: str | None = None
+    locale: str | None = None
+    risk_tier: RiskLevel | None = None
+    rag_chunks: list[str] | None = None
+    require_approval: bool = False
+    tool: str | None = Field(default=None, max_length=128)
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    record_audit: bool = False
+    tenant_id: str | None = Field(default=None, max_length=64)
+
+
+class PolicySimulateResponse(BaseModel):
+    request_id: str
+    locale: str
+    tenant_id: str
+    policy_hash: str
+    policy_version: str
+    risk_level: RiskLevel
+    category: str
+    rule_ids: list[str] = Field(default_factory=list)
+    legal_references: list[str] = Field(default_factory=list)
+    default_applied: bool = False
+    purpose_id: str | None = None
+    purpose_legal_basis: str | None = None
+    dpia_required: bool = False
+    human_oversight: bool = False
+    blocked: bool = False
+    approval_required: bool = False
+    transparency_notice: str = ""
+    synthetic_notice: bool = False
+    pii_checked: bool = False
+    pii_redaction_count: int = 0
+    redacted_prompt_preview: str | None = None
+    rag_checked: bool = False
+    rag_injection_count: int = 0
+    tool: str | None = None
+    tool_decision: ToolDecision | None = None
+    tool_rule_id: str | None = None
+    tool_reason: str | None = None
+    exceptions_applied: list[dict[str, str]] = Field(default_factory=list)
+    recorded: bool = False
     audit_seq: int | None = None
     audit_hash: str | None = None
     adapter_warnings: list[str] = Field(default_factory=list)

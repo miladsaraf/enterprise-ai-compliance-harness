@@ -203,12 +203,10 @@ async def test_upstream_failure_returns_localized_error(harness: Harness) -> Non
     assert "upstream" in body["error"]["message"].lower()
 
 
-async def test_streaming_is_rejected(harness: Harness) -> None:
+async def test_streaming_returns_sse(harness: Harness) -> None:
     response = await harness.chat("Hello", stream=True, metadata={"locale": "en"})
-    assert response.status_code == 400
-    body = response.json()
-    assert body["error"]["code"] == "invalid_request"
-    assert "streaming" in body["error"]["message"].lower()
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
 
 
 async def test_adapter_unavailable_fails_closed(tmp_path: Path) -> None:

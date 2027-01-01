@@ -15,4 +15,3 @@ data/
 *.db-wal
 .DS_Store
 .env
-.freebuff/

@@ -14,6 +14,11 @@ from compliance_harness.i18n import Translator
 from compliance_harness.main import create_app
 from compliance_harness.services.adapters import build_adapters
 from compliance_harness.services.approvals import ApprovalService
+from compliance_harness.services.policy_bundle import (
+    TenantPolicyRegistry,
+    load_policy_file,
+    policy_diff,
+)
 from compliance_harness.services.register import build_purpose_register
 from compliance_harness.services.reports import (
     build_audit_export,
@@ -22,6 +27,7 @@ from compliance_harness.services.reports import (
     render_audit_export_markdown,
     render_inventory_markdown,
 )
+from compliance_harness.services.security import ROLES, ApiKeyService
 from compliance_harness.telemetry.audit import AuditLog, AuditVerification
 
 app = typer.Typer(
@@ -34,6 +40,10 @@ audit_app = typer.Typer(help="Audit log operations.", no_args_is_help=True)
 app.add_typer(audit_app, name="audit")
 report_app = typer.Typer(help="Compliance reports and evidence exports.", no_args_is_help=True)
 app.add_typer(report_app, name="report")
+keys_app = typer.Typer(help="API key management (hashed keys, RBAC roles, tenant scope).", no_args_is_help=True)
+app.add_typer(keys_app, name="keys")
+policy_app = typer.Typer(help="Policy-as-code validation, hashing and diffing.", no_args_is_help=True)
+app.add_typer(policy_app, name="policy")
 
 
 @app.callback()
@@ -379,6 +389,171 @@ def report_cbom(
     except ComplianceError as exc:
         _abort(exc)
     _emit_report(json.dumps(cbom, indent=2, ensure_ascii=False), output)
+
+
+async def _create_key(settings: PolicyConfig, tenant: str, role: str, name: str) -> tuple[str, str, str, str, str]:
+    database = Database(settings.service.database_url)
+    await database.init()
+    try:
+        service = ApiKeyService(database.session_factory)
+        record, raw = await service.create_key(tenant_id=tenant, role=role, name=name, created_by="cli")
+        return record.id, record.tenant_id, record.role, record.name, raw
+    finally:
+        await database.dispose()
+
+
+async def _list_keys(settings: PolicyConfig, tenant: str | None) -> list[dict[str, str | None]]:
+    database = Database(settings.service.database_url)
+    await database.init()
+    try:
+        service = ApiKeyService(database.session_factory)
+        rows = await service.list_keys(tenant_id=tenant)
+        return [
+            {
+                "id": row.id,
+                "tenant": row.tenant_id,
+                "name": row.name,
+                "role": row.role,
+                "prefix": row.key_prefix,
+                "status": "revoked" if row.revoked_at is not None else "active",
+                "created_at": row.created_at.isoformat(),
+                "last_used_at": row.last_used_at.isoformat() if row.last_used_at else None,
+            }
+            for row in rows
+        ]
+    finally:
+        await database.dispose()
+
+
+async def _revoke_key(settings: PolicyConfig, key_id: str) -> bool:
+    database = Database(settings.service.database_url)
+    await database.init()
+    try:
+        service = ApiKeyService(database.session_factory)
+        record = await service.revoke(key_id)
+        return record is not None
+    finally:
+        await database.dispose()
+
+
+@keys_app.command("create")
+def keys_create(
+    ctx: typer.Context,
+    tenant: Annotated[str, typer.Option("--tenant", help="Tenant id for the key.")] = "default",
+    role: Annotated[str, typer.Option("--role", help="RBAC role: admin, reviewer, auditor or client.")] = "admin",
+    name: Annotated[str, typer.Option("--name", help="Human-readable key name.")] = "default",
+) -> None:
+    """Create an API key. The raw key is printed once; only its SHA-256 hash is stored."""
+    settings = _load_settings(ctx)
+    if role not in ROLES:
+        _abort(InvalidRequestError(params={"detail": f"role must be one of: {', '.join(ROLES)}"}))
+    key_id, key_tenant, key_role, key_name, raw = asyncio.run(_create_key(settings, tenant, role, name))
+    typer.echo(f"id: {key_id}")
+    typer.echo(f"tenant: {key_tenant}")
+    typer.echo(f"role: {key_role}")
+    typer.echo(f"name: {key_name}")
+    typer.echo(f"key: {raw}")
+    typer.echo("store this key now: only its SHA-256 hash is kept")
+
+
+@keys_app.command("list")
+def keys_list(
+    ctx: typer.Context,
+    tenant: Annotated[str | None, typer.Option("--tenant", help="Filter by tenant id.")] = None,
+    json_output: Annotated[bool, typer.Option("--json", help="Emit JSON.")] = False,
+) -> None:
+    """List API keys (hashes are never shown)."""
+    settings = _load_settings(ctx)
+    rows = asyncio.run(_list_keys(settings, tenant))
+    if json_output:
+        typer.echo(json.dumps(rows, indent=2, ensure_ascii=False))
+        return
+    if not rows:
+        typer.echo("no API keys")
+        return
+    for row in rows:
+        typer.echo(
+            f"{row['id']} | tenant={row['tenant']} | role={row['role']} | name={row['name']} | "
+            f"prefix={row['prefix']} | status={row['status']} | created_at={row['created_at']}"
+        )
+
+
+@keys_app.command("revoke")
+def keys_revoke(
+    ctx: typer.Context,
+    key_id: Annotated[str, typer.Argument(help="API key id to revoke.")],
+) -> None:
+    """Revoke an API key. Revoked keys are rejected immediately."""
+    settings = _load_settings(ctx)
+    if not asyncio.run(_revoke_key(settings, key_id)):
+        typer.echo(f"error: API key not found: {key_id}", err=True)
+        raise typer.Exit(code=1)
+    typer.echo(f"revoked: {key_id}")
+
+
+def _load_policy_file_checked(path: Path) -> PolicyConfig:
+    try:
+        policy = load_policy_file(path)
+        RiskClassifier(
+            policy.rules,
+            default_risk_level=policy.default_risk_level,
+            default_legal_reference=policy.default_legal_reference,
+        )
+        TenantPolicyRegistry(policy)
+        return policy
+    except ConfigError as exc:
+        _abort(exc)
+
+
+@policy_app.command("validate")
+def policy_validate(
+    file: Annotated[Path, typer.Argument(help="Policy config or PolicyBundle YAML file.")],
+) -> None:
+    """Validate a policy config or versioned PolicyBundle (Pydantic schema, regexes, tenant overrides)."""
+    policy = _load_policy_file_checked(file)
+    typer.echo(f"policy_sha256: {policy.policy_hash}")
+    typer.echo(f"policy_version: {policy.policy_version}")
+    typer.echo(
+        f"rules: {len(policy.rules)} | purposes: {len(policy.purposes)} | "
+        f"tenant_overrides: {len(policy.tenant_overrides)} | exceptions: {len(policy.exceptions)}"
+    )
+    typer.echo("policy: ok")
+
+
+@policy_app.command("hash")
+def policy_hash(
+    file: Annotated[Path, typer.Argument(help="Policy config or PolicyBundle YAML file.")],
+) -> None:
+    """Print the effective policy SHA-256 hash of a policy file."""
+    policy = _load_policy_file_checked(file)
+    typer.echo(policy.policy_hash)
+
+
+@policy_app.command("diff")
+def policy_diff_command(
+    old: Annotated[Path, typer.Argument(help="Old policy file.")],
+    new: Annotated[Path, typer.Argument(help="New policy file.")],
+) -> None:
+    """Show a structured diff between two policy files."""
+    old_policy = _load_policy_file_checked(old)
+    new_policy = _load_policy_file_checked(new)
+    changes = policy_diff(old_policy, new_policy)
+    if not changes:
+        typer.echo("no changes")
+        return
+    symbols = {"added": "+", "removed": "-", "changed": "~"}
+    for change in changes:
+        symbol = symbols.get(str(change["change"]), "~")
+        if change["change"] == "added":
+            typer.echo(f"{symbol} {change['path']}: {json.dumps(change['new'], default=str)[:120]}")
+        elif change["change"] == "removed":
+            typer.echo(f"{symbol} {change['path']}: {json.dumps(change['old'], default=str)[:120]}")
+        else:
+            typer.echo(
+                f"{symbol} {change['path']}: {json.dumps(change['old'], default=str)[:80]} -> "
+                f"{json.dumps(change['new'], default=str)[:80]}"
+            )
+    typer.echo(f"{len(changes)} change(s)")
 
 
 def main() -> None:

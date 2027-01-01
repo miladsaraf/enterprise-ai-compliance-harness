@@ -98,6 +98,7 @@ class RiskClassifier:
 
     def classify(self, text: str) -> ClassificationResult:
         haystack = text or ""
+        lowered = haystack.lower()
         matches: list[RuleMatch] = []
         for rule, patterns in self._rules:
             hits: list[str] = []
@@ -105,6 +106,10 @@ class RiskClassifier:
                 found = pattern.search(haystack)
                 if found and found.group(0).strip():
                     hits.append(found.group(0).strip())
+            for keyword in rule.keywords:
+                needle = keyword.strip().lower()
+                if needle and needle in lowered:
+                    hits.append(keyword.strip())
             if hits:
                 matches.append(
                     RuleMatch(

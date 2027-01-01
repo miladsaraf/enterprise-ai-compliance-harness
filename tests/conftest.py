@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import copy
 import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -63,8 +65,37 @@ class FakeUpstream:
     def __init__(self) -> None:
         self.requests: list[dict[str, Any]] = []
         self.reply = "Standardantwort des Modells."
+        self.stream_chunks: list[str] | None = None
         self.status_code = 200
         self.model = "test-model"
+
+    def _stream_response(self) -> httpx.Response:
+        chunks = self.stream_chunks if self.stream_chunks is not None else [self.reply]
+        lines: list[str] = []
+        for text in chunks:
+            chunk = {
+                "id": "chatcmpl-upstream",
+                "object": "chat.completion.chunk",
+                "created": 1700000000,
+                "model": self.model,
+                "choices": [{"index": 0, "delta": {"content": text}, "finish_reason": None}],
+            }
+            lines.append(f"data: {json.dumps(chunk)}\n\n")
+        final = {
+            "id": "chatcmpl-upstream",
+            "object": "chat.completion.chunk",
+            "created": 1700000000,
+            "model": self.model,
+            "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 5, "completion_tokens": 7, "total_tokens": 12},
+        }
+        lines.append(f"data: {json.dumps(final)}\n\n")
+        lines.append("data: [DONE]\n\n")
+        return httpx.Response(
+            200,
+            content="".join(lines).encode("utf-8"),
+            headers={"content-type": "text/event-stream"},
+        )
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         if request.method == "POST" and request.url.path.endswith("/chat/completions"):
@@ -72,6 +103,8 @@ class FakeUpstream:
             self.requests.append(body)
             if self.status_code >= 400:
                 return httpx.Response(self.status_code, json={"error": {"message": "upstream down"}})
+            if body.get("stream"):
+                return self._stream_response()
             return httpx.Response(
                 200,
                 json={
@@ -115,6 +148,19 @@ async def harness(tmp_path: Path):
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://harness.test") as client:
             yield Harness(app, client, upstream, settings)
+
+
+@asynccontextmanager
+async def running_harness(
+    settings: PolicyConfig, upstream: FakeUpstream | None = None
+) -> AsyncIterator[Harness]:
+    """Start an app with a specific PolicyConfig and yield a Harness bound to an ASGI client."""
+    fake = upstream or FakeUpstream()
+    app = create_app(settings, upstream_transport=httpx.MockTransport(fake.handler))
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://harness.test") as client:
+            yield Harness(app, client, fake, settings)
 
 
 @pytest.fixture

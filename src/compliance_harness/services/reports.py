@@ -21,15 +21,18 @@ async def build_inventory(
     audit: AuditLog,
     approvals: ApprovalService,
     locale: str,
+    tenant_id: str | None = None,
 ) -> dict[str, Any]:
     """Annex IV-style system summary assembled from live runtime state (no static claims)."""
     verification = await audit.verify()
-    counts = await approvals.counts()
+    counts = await approvals.counts(tenant_id=tenant_id)
     register = build_purpose_register(settings, translator, locale)
     return {
         "report": "inventory",
         "generated_at": datetime.now(UTC).isoformat(),
         "locale": locale,
+        "tenant_id": tenant_id,
+        "policy_version": settings.policy_version,
         "system": {
             "name": settings.system.name,
             "role": settings.system.role,
@@ -47,6 +50,7 @@ async def build_inventory(
             "signature_mode": verification.signature_mode,
         },
         "hitl": counts,
+        "exceptions": [record.model_dump(mode="json") for record in settings.exceptions],
     }
 
 
@@ -106,12 +110,13 @@ def render_inventory_markdown(report: dict[str, Any], translator: Translator, lo
 
 
 async def build_audit_export(
-    *, audit: AuditLog, limit: int = 200, offset: int = 0
+    *, audit: AuditLog, limit: int = 200, offset: int = 0, tenant_id: str | None = None
 ) -> dict[str, Any]:
-    events, total, verification = await audit.export(limit=limit, offset=offset)
+    events, total, verification = await audit.export(limit=limit, offset=offset, tenant_id=tenant_id)
     return {
         "report": "audit_export",
         "generated_at": datetime.now(UTC).isoformat(),
+        "tenant_id": tenant_id,
         "verification": {
             "valid": verification.valid,
             "event_count": verification.event_count,
