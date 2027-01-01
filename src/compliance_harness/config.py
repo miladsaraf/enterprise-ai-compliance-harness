@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any, Literal
 
@@ -13,6 +14,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RiskLevel = Literal["prohibited", "high_risk", "limited_risk", "minimal_risk"]
 FailMode = Literal["open", "closed"]
+ToolDecision = Literal["ALLOW", "BLOCK", "REQUIRE_APPROVAL"]
+SystemRole = Literal["provider", "deployer", "importer", "distributor"]
 
 RISK_ORDER: tuple[RiskLevel, ...] = ("minimal_risk", "limited_risk", "high_risk", "prohibited")
 SUPPORTED_LOCALES: tuple[str, ...] = ("de", "en", "fr")
@@ -114,6 +117,53 @@ class AdaptersConfig(BaseModel):
     edge: EdgeConfig = Field(default_factory=EdgeConfig)
 
 
+class SystemConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = "Enterprise AI Compliance Harness"
+    role: SystemRole = "provider"
+    description: str = "Runtime enforcement and evidence layer for the EU AI Act and GDPR."
+
+
+class ToolPolicyRule(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    tool_pattern: str
+    decision: ToolDecision
+    risk_level: RiskLevel = "high_risk"
+    reason: str = ""
+    legal_reference: str | None = None
+
+    @field_validator("id")
+    @classmethod
+    def _validate_id(cls, value: str) -> str:
+        if not value or not value.replace("_", "").replace("-", "").isalnum():
+            raise ValueError("tool rule id must contain only letters, digits, '_' or '-'")
+        return value
+
+
+class ToolsConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    default_decision: ToolDecision = "ALLOW"
+    high_risk_decision: ToolDecision = "REQUIRE_APPROVAL"
+    rules: list[ToolPolicyRule] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _validate_rules(self) -> ToolsConfig:
+        seen: set[str] = set()
+        for rule in self.rules:
+            if rule.id in seen:
+                raise ValueError(f"duplicate tool rule id: {rule.id}")
+            seen.add(rule.id)
+            try:
+                re.compile(rule.tool_pattern, re.IGNORECASE)
+            except re.error as exc:
+                raise ValueError(f"invalid regex in tool rule '{rule.id}': {exc}") from exc
+        return self
+
+
 class ClassificationRule(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -197,6 +247,8 @@ class PolicyConfig(BaseSettings):
     service: ServiceConfig = Field(default_factory=ServiceConfig)
     upstream: UpstreamConfig = Field(default_factory=UpstreamConfig)
     audit: AuditConfig = Field(default_factory=AuditConfig)
+    system: SystemConfig = Field(default_factory=SystemConfig)
+    tools: ToolsConfig = Field(default_factory=ToolsConfig)
 
     @field_validator("supported_locales")
     @classmethod
@@ -249,6 +301,8 @@ class PolicyConfig(BaseSettings):
             "transparency": self.transparency.model_dump(),
             "adapters": self.adapters.model_dump(),
             "audit": self.audit.model_dump(),
+            "system": self.system.model_dump(),
+            "tools": self.tools.model_dump(),
         }
 
     def purpose(self, purpose_id: str) -> Purpose | None:

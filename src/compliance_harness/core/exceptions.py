@@ -64,6 +64,41 @@ class ApprovalDeniedError(ComplianceError):
     message_key = "errors.approval_denied"
 
 
+class ApprovalNotFoundError(ComplianceError):
+    status_code = 404
+    code = "approval_not_found"
+    message_key = "errors.approval_not_found"
+
+    def __init__(self, ticket_id: str, *, locale: str | None = None) -> None:
+        super().__init__(params={"ticket_id": ticket_id}, details={"ticket_id": ticket_id}, locale=locale)
+
+
+class ApprovalConflictError(ComplianceError):
+    status_code = 409
+    code = "approval_conflict"
+    message_key = "errors.approval_conflict"
+
+    def __init__(self, ticket_id: str, status: str, *, locale: str | None = None) -> None:
+        super().__init__(
+            params={"ticket_id": ticket_id, "status": status},
+            details={"ticket_id": ticket_id, "status": status},
+            locale=locale,
+        )
+
+
+class ReportUnavailableError(ComplianceError):
+    status_code = 501
+    code = "report_unavailable"
+    message_key = "errors.report_unavailable"
+
+    def __init__(self, report: str, adapter: str, *, locale: str | None = None) -> None:
+        super().__init__(
+            params={"report": report, "adapter": adapter},
+            details={"report": report, "adapter": adapter},
+            locale=locale,
+        )
+
+
 class GroundingError(ComplianceError):
     status_code = 422
     code = "grounding_failed"

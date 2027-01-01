@@ -1,4 +1,7 @@
 errors:
+  approval_not_found: "Le ticket de validation '{ticket_id}' est introuvable."
+  approval_conflict: "Le ticket de validation '{ticket_id}' a le statut '{status}' et ne peut plus être décidé."
+  report_unavailable: "Le rapport '{report}' n'est pas disponible : l'adaptateur '{adapter}' n'est pas actif."
   prohibited: "La requête a été bloquée : pratique interdite au titre de l'art. 5 du règlement (UE) 2024/1689 ({rule_ids})."
   purpose_unknown: "La finalité '{purpose_id}' n'est pas enregistrée dans le registre des finalités (art. 49 / art. 6, par. 3)."
   invalid_request: "Requête invalide : {detail}"
@@ -20,3 +23,27 @@ register:
 audit:
   valid: "La chaîne d'audit est valide."
   invalid: "La chaîne d'audit est invalide (séquence {seq} : {detail})."
+
+approvals:
+  approved: "Validation {ticket_id} accordée."
+  rejected: "Validation {ticket_id} refusée."
+
+tools:
+  decision_allow: "L'appel d'outil est autorisé par la politique."
+  decision_block: "L'appel d'outil a été bloqué par la politique."
+  decision_require_approval: "L'appel d'outil nécessite une validation humaine (art. 14). ID de validation : {ticket_id}."
+
+reports:
+  inventory:
+    title: "Inventaire du système d'IA (annexe IV)"
+    generated: "Généré"
+    system: "Système"
+    policy_hash: "Empreinte de la politique (SHA-256)"
+    adapters: "Adaptateurs"
+    purposes: "Registre des finalités (art. 49 / art. 6, par. 3)"
+    audit: "Chaîne d'audit"
+    hitl: "Validations humaines (art. 14)"
+  audit_export:
+    title: "Export d'audit (chaîne de hachage)"
+    verification: "Vérification"
+    events: "Événements"

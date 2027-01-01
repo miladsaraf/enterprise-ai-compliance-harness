@@ -15,10 +15,13 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from compliance_harness import __version__
+from compliance_harness.api.routes import approvals as approvals_routes
 from compliance_harness.api.routes import audit as audit_routes
 from compliance_harness.api.routes import gateway as gateway_routes
 from compliance_harness.api.routes import health as health_routes
 from compliance_harness.api.routes import register as register_routes
+from compliance_harness.api.routes import reports as reports_routes
+from compliance_harness.api.routes import tools as tools_routes
 from compliance_harness.config import PolicyConfig
 from compliance_harness.core.classifier import RiskClassifier
 from compliance_harness.core.exceptions import ComplianceError, InvalidRequestError
@@ -26,8 +29,10 @@ from compliance_harness.core.transparency import TransparencyService
 from compliance_harness.db.database import Database
 from compliance_harness.i18n import Translator
 from compliance_harness.services.adapters import AdapterRegistry, build_adapters
+from compliance_harness.services.approvals import ApprovalService
 from compliance_harness.services.pii_shield import PIIShieldService
 from compliance_harness.services.router import ComplianceRouter, UpstreamClient
+from compliance_harness.services.tools import ToolGovernanceService
 from compliance_harness.telemetry.audit import AuditLog, configure_logging
 
 _DEFAULT_TRANSLATOR = Translator()
@@ -68,6 +73,8 @@ class AppContainer:
     upstream: UpstreamClient
     router: ComplianceRouter
     database: Database
+    approvals: ApprovalService
+    tools: ToolGovernanceService
 
     async def aclose(self) -> None:
         await self.upstream.aclose()
@@ -96,6 +103,12 @@ def build_container(
         timeout_seconds=settings.upstream.timeout_seconds,
         transport=upstream_transport,
     )
+    approvals = ApprovalService(
+        database.session_factory,
+        adapters.hitl,
+        audit,
+        timeout_seconds=settings.adapters.hitl.timeout_seconds,
+    )
     router = ComplianceRouter(
         policy=settings,
         classifier=classifier,
@@ -104,6 +117,16 @@ def build_container(
         audit=audit,
         upstream=upstream,
         transparency=transparency,
+        translator=translator,
+        approvals=approvals,
+    )
+    tools = ToolGovernanceService(
+        policy=settings,
+        classifier=classifier,
+        adapters=adapters,
+        pii=pii,
+        approvals=approvals,
+        audit=audit,
         translator=translator,
     )
     return AppContainer(
@@ -117,6 +140,8 @@ def build_container(
         upstream=upstream,
         router=router,
         database=database,
+        approvals=approvals,
+        tools=tools,
     )
 
 
@@ -175,6 +200,9 @@ def create_app(
             {"name": "audit", "description": "Audit log verification."},
             {"name": "register", "description": "Purpose register (Art. 49 / Art. 6(3))."},
             {"name": "health", "description": "Service status, policy hash and adapter matrix."},
+            {"name": "approvals", "description": "Persistent human-in-the-loop approval queue (Art. 14)."},
+            {"name": "tools", "description": "MCP / tool-call governance with redaction and approval routing."},
+            {"name": "reports", "description": "Annex IV inventory, audit export and CycloneDX CBOM reports."},
         ],
     )
     app.state.container = container
@@ -233,6 +261,9 @@ def create_app(
     app.include_router(audit_routes.router)
     app.include_router(register_routes.router)
     app.include_router(health_routes.router)
+    app.include_router(approvals_routes.router)
+    app.include_router(tools_routes.router)
+    app.include_router(reports_routes.router)
     return app
 
 

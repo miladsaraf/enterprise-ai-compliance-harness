@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import os
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -64,11 +66,20 @@ class HumanApprovalAdapter(OptionalAdapter):
                 return f"installed package does not expose '{attribute}'"
         return None
 
-    def request(self, action: str, args: Mapping[str, Any], reason: str) -> ApprovalOutcome:
+    def request(
+        self,
+        action: str,
+        args: Mapping[str, Any],
+        reason: str,
+        request_id: str | None = None,
+    ) -> ApprovalOutcome:
         module = self._require_module()
         gate = self._gate_instance()
         try:
-            request = module.Request(action=action, args=dict(args), reason=reason)
+            kwargs: dict[str, Any] = {"action": action, "args": dict(args), "reason": reason}
+            if request_id:
+                kwargs["id"] = request_id
+            request = module.Request(**kwargs)
         except Exception as exc:
             raise self._execution_error(self.name, exc) from exc
         timeout_exc = module.ApprovalTimeout
@@ -87,6 +98,20 @@ class HumanApprovalAdapter(OptionalAdapter):
             approver=decision.approver,
             comment=decision.comment,
         )
+
+    def write_decision(self, approval_id: str, approved: bool, reviewer_id: str, rationale: str) -> None:
+        """Publish a decision file so a waiting ApprovalGate.ask call resumes (file backend contract)."""
+        self._require_module()
+        decided_dir = Path(self.directory) / "decided"
+        decided_dir.mkdir(parents=True, exist_ok=True)
+        target = decided_dir / f"{approval_id}.json"
+        temp = decided_dir / f"{approval_id}.json.tmp"
+        payload = {"approved": approved, "approver": reviewer_id, "comment": rationale, "edited_args": None}
+        try:
+            temp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            os.replace(temp, target)
+        except OSError as exc:
+            raise self._execution_error(self.name, exc) from exc
 
     def halt(self, reason: str = "Emergency halt activated by operator") -> None:
         try:

@@ -59,7 +59,7 @@ adapters:
   pqc:
     enabled: true
     fail_mode: open
-    scan_root: "."
+    scan_root: "src"
     ignore_dirs: [".git", ".venv", "data", "node_modules"]
   edge:
     enabled: true
@@ -251,6 +251,40 @@ rules:
     patterns:
       - 'biometric identification'
       - 'facial recognition'
+
+system:
+  name: "Enterprise AI Compliance Harness"
+  role: "provider"
+  description: "Runtime enforcement and evidence layer for the EU AI Act (Regulation (EU) 2024/1689) and GDPR."
+
+tools:
+  default_decision: ALLOW
+  high_risk_decision: REQUIRE_APPROVAL
+  rules:
+    - id: tool_destructive_operation
+      tool_pattern: '^(delete|drop|destroy|wipe|truncate)[_.-]?'
+      decision: BLOCK
+      risk_level: high_risk
+      reason: "Destructive tool operations are blocked by policy."
+      legal_reference: "Art. 14 Regulation (EU) 2024/1689"
+    - id: tool_bulk_pii_export
+      tool_pattern: '^(export|dump|download)[_.-](customers|users|pii|personal_data)'
+      decision: BLOCK
+      risk_level: high_risk
+      reason: "Bulk export of personal data is blocked (data minimisation)."
+      legal_reference: "GDPR Art. 5(1)(f) + Art. 25"
+    - id: tool_shell_execution
+      tool_pattern: '^(shell|bash|exec|run_command|terminal)[_.-]?'
+      decision: REQUIRE_APPROVAL
+      risk_level: high_risk
+      reason: "Shell execution requires human approval."
+      legal_reference: "Art. 14 Regulation (EU) 2024/1689"
+    - id: tool_payment
+      tool_pattern: '^(pay|transfer|refund|payout)[_.-]?'
+      decision: REQUIRE_APPROVAL
+      risk_level: high_risk
+      reason: "Payment execution requires human approval."
+      legal_reference: "Art. 14 Regulation (EU) 2024/1689"
 
 purposes:
   - id: customer_support

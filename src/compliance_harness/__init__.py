@@ -3,6 +3,6 @@
 from compliance_harness.config import PolicyConfig
 from compliance_harness.sdk import ComplianceGateway, GatewayError
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = ["ComplianceGateway", "GatewayError", "PolicyConfig", "__version__"]

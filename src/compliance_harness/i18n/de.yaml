@@ -1,4 +1,7 @@
 errors:
+  approval_not_found: "Freigabe-Ticket '{ticket_id}' wurde nicht gefunden."
+  approval_conflict: "Freigabe-Ticket '{ticket_id}' hat den Status '{status}' und kann nicht mehr entschieden werden."
+  report_unavailable: "Der Bericht '{report}' ist nicht verfügbar: Adapter '{adapter}' ist nicht aktiv."
   prohibited: "Die Anfrage wurde blockiert: verbotene Praktik nach Art. 5 Verordnung (EU) 2024/1689 ({rule_ids})."
   purpose_unknown: "Der Zweck '{purpose_id}' ist nicht im Zweckverzeichnis registriert (Art. 49 / Art. 6(3))."
   invalid_request: "Ungültige Anfrage: {detail}"
@@ -20,3 +23,27 @@ register:
 audit:
   valid: "Die Audit-Kette ist gültig."
   invalid: "Die Audit-Kette ist ungültig (Sequenz {seq}: {detail})."
+
+approvals:
+  approved: "Freigabe {ticket_id} wurde erteilt."
+  rejected: "Freigabe {ticket_id} wurde abgelehnt."
+
+tools:
+  decision_allow: "Der Tool-Aufruf wurde gemäß Richtlinie zugelassen."
+  decision_block: "Der Tool-Aufruf wurde durch die Richtlinie blockiert."
+  decision_require_approval: "Der Tool-Aufruf erfordert eine menschliche Freigabe (Art. 14). Freigabe-ID: {ticket_id}."
+
+reports:
+  inventory:
+    title: "KI-Systeminventar (Anhang IV)"
+    generated: "Erstellt"
+    system: "System"
+    policy_hash: "Richtlinien-Hash (SHA-256)"
+    adapters: "Adapter"
+    purposes: "Verzeichnis der Verwendungszwecke (Art. 49 / Art. 6(3))"
+    audit: "Audit-Kette"
+    hitl: "Menschliche Freigaben (Art. 14)"
+  audit_export:
+    title: "Audit-Export (Hash-Kette)"
+    verification: "Verifikation"
+    events: "Ereignisse"

@@ -2,18 +2,26 @@ import asyncio
 import json
 import os
 from pathlib import Path
-from typing import Annotated, NoReturn
+from typing import Annotated, Any, NoReturn
 
 import typer
 
-from compliance_harness.api.routes.register import build_purpose_register
 from compliance_harness.config import PolicyConfig
 from compliance_harness.core.classifier import RiskClassifier
-from compliance_harness.core.exceptions import ComplianceError, ConfigError
+from compliance_harness.core.exceptions import ComplianceError, ConfigError, InvalidRequestError
 from compliance_harness.db.database import Database
 from compliance_harness.i18n import Translator
 from compliance_harness.main import create_app
 from compliance_harness.services.adapters import build_adapters
+from compliance_harness.services.approvals import ApprovalService
+from compliance_harness.services.register import build_purpose_register
+from compliance_harness.services.reports import (
+    build_audit_export,
+    build_cbom,
+    build_inventory,
+    render_audit_export_markdown,
+    render_inventory_markdown,
+)
 from compliance_harness.telemetry.audit import AuditLog, AuditVerification
 
 app = typer.Typer(
@@ -24,6 +32,8 @@ app = typer.Typer(
 )
 audit_app = typer.Typer(help="Audit log operations.", no_args_is_help=True)
 app.add_typer(audit_app, name="audit")
+report_app = typer.Typer(help="Compliance reports and evidence exports.", no_args_is_help=True)
+app.add_typer(report_app, name="report")
 
 
 @app.callback()
@@ -254,6 +264,121 @@ def audit_verify(
         )
     if not verification.valid:
         raise typer.Exit(code=1)
+
+
+_REPORT_FORMATS = ("json", "md")
+
+
+def _validate_format(value: str) -> str:
+    normalized = value.lower()
+    if normalized not in _REPORT_FORMATS:
+        _abort(InvalidRequestError(params={"detail": f"format must be one of: {', '.join(_REPORT_FORMATS)}"}))
+    return normalized
+
+
+def _emit_report(content: str, output: Path | None) -> None:
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(content.rstrip("\n") + "\n", encoding="utf-8")
+        typer.echo(f"wrote {output}")
+        return
+    typer.echo(content.rstrip("\n"))
+
+
+async def _inventory_report(settings: PolicyConfig, locale: str) -> dict[str, Any]:
+    database = Database(settings.service.database_url)
+    await database.init()
+    try:
+        translator = Translator(default_locale=settings.default_locale, supported_locales=settings.supported_locales)
+        adapters = build_adapters(settings)
+        audit = AuditLog(
+            database.session_factory, signing_key=settings.audit.signing_key, enabled=settings.audit.enabled
+        )
+        approvals = ApprovalService(
+            database.session_factory,
+            adapters.hitl,
+            audit,
+            timeout_seconds=settings.adapters.hitl.timeout_seconds,
+        )
+        return await build_inventory(
+            settings=settings,
+            translator=translator,
+            adapters=adapters,
+            audit=audit,
+            approvals=approvals,
+            locale=locale,
+        )
+    finally:
+        await database.dispose()
+
+
+async def _audit_export_report(settings: PolicyConfig, limit: int, offset: int) -> dict[str, Any]:
+    database = Database(settings.service.database_url)
+    await database.init()
+    try:
+        audit = AuditLog(
+            database.session_factory, signing_key=settings.audit.signing_key, enabled=settings.audit.enabled
+        )
+        return await build_audit_export(audit=audit, limit=limit, offset=offset)
+    finally:
+        await database.dispose()
+
+
+@report_app.command("inventory")
+def report_inventory(
+    ctx: typer.Context,
+    format: Annotated[str, typer.Option("--format", "-f", help="json or md.")] = "json",
+    output: Annotated[Path | None, typer.Option("--output", "-o", help="Write the report to this file.")] = None,
+    locale: Annotated[str | None, typer.Option("--locale", help="Locale: de, en or fr.")] = None,
+) -> None:
+    """Export an Annex IV-style AI system inventory (policy, adapters, purposes, audit, HITL counts)."""
+    settings = _load_settings(ctx)
+    resolved_format = _validate_format(format)
+    translator = Translator(default_locale=settings.default_locale, supported_locales=settings.supported_locales)
+    resolved_locale = translator.negotiate(None, locale) if locale else settings.default_locale
+    report = asyncio.run(_inventory_report(settings, resolved_locale))
+    if resolved_format == "md":
+        content = render_inventory_markdown(report, translator, resolved_locale)
+    else:
+        content = json.dumps(report, indent=2, ensure_ascii=False)
+    _emit_report(content, output)
+
+
+@report_app.command("audit-export")
+def report_audit_export(
+    ctx: typer.Context,
+    format: Annotated[str, typer.Option("--format", "-f", help="json or md.")] = "json",
+    limit: Annotated[int, typer.Option("--limit", min=1, max=1000, help="Maximum number of events.")] = 200,
+    offset: Annotated[int, typer.Option("--offset", min=0, help="Skip this many events.")] = 0,
+    output: Annotated[Path | None, typer.Option("--output", "-o", help="Write the export to this file.")] = None,
+    locale: Annotated[str | None, typer.Option("--locale", help="Locale: de, en or fr.")] = None,
+) -> None:
+    """Export a verifiable, hash-only slice of the audit trail."""
+    settings = _load_settings(ctx)
+    resolved_format = _validate_format(format)
+    translator = Translator(default_locale=settings.default_locale, supported_locales=settings.supported_locales)
+    resolved_locale = translator.negotiate(None, locale) if locale else settings.default_locale
+    report = asyncio.run(_audit_export_report(settings, limit, offset))
+    if resolved_format == "md":
+        content = render_audit_export_markdown(report, translator, resolved_locale)
+    else:
+        content = json.dumps(report, indent=2, ensure_ascii=False)
+    _emit_report(content, output)
+
+
+@report_app.command("cbom")
+def report_cbom(
+    ctx: typer.Context,
+    output: Annotated[Path | None, typer.Option("--output", "-o", help="Write the CBOM to this file.")] = None,
+) -> None:
+    """Export a CycloneDX CBOM from the configured PQC scan root."""
+    settings = _load_settings(ctx)
+    adapters = build_adapters(settings)
+    try:
+        cbom = build_cbom(adapters)
+    except ComplianceError as exc:
+        _abort(exc)
+    _emit_report(json.dumps(cbom, indent=2, ensure_ascii=False), output)
 
 
 def main() -> None:

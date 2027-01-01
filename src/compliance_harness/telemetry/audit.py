@@ -11,7 +11,7 @@ from typing import Any
 
 import structlog
 from opentelemetry import trace
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -21,6 +21,7 @@ from compliance_harness.db.tables import AuditEvent
 GENESIS_HASH = "0" * 64
 
 _MAX_APPEND_ATTEMPTS = 5
+_CONTENT_KEYS = ("prompt_content", "response_content")
 
 
 def configure_logging(level: str = "INFO") -> None:
@@ -208,6 +209,39 @@ class AuditLog:
             head_hash=head_hash,
             signature_mode=self.signature_mode,
         )
+
+    async def export(self, *, limit: int = 200, offset: int = 0) -> tuple[list[dict[str, Any]], int, AuditVerification]:
+        """Export a hash-only slice of the audit trail plus full-chain verification."""
+        async with self._sessions() as session:
+            total = int((await session.execute(select(func.count()).select_from(AuditEvent))).scalar_one())
+            rows = (
+                await session.execute(
+                    select(AuditEvent).order_by(AuditEvent.seq.asc()).limit(limit).offset(offset)
+                )
+            ).scalars().all()
+        verification = await self.verify()
+        events: list[dict[str, Any]] = []
+        for row in rows:
+            payload = row.payload if isinstance(row.payload, dict) else json.loads(row.payload)
+            # Content keys are stripped defensively so exports stay hash-only even if store_content was enabled.
+            exported_payload = {
+                key: value for key, value in payload.items() if key not in _CONTENT_KEYS
+            }
+            events.append(
+                {
+                    "seq": row.seq,
+                    "created_at": row.created_at.isoformat(),
+                    "event_type": row.event_type,
+                    "request_id": row.request_id,
+                    "locale": row.locale,
+                    "risk_level": row.risk_level,
+                    "payload": exported_payload,
+                    "prev_hash": row.prev_hash,
+                    "event_hash": row.event_hash,
+                    "signature": row.signature,
+                }
+            )
+        return events, total, verification
 
     def _invalid(self, count: int, head_hash: str, seq: int, detail: str) -> AuditVerification:
         self._logger.warning("audit_verification_failed", seq=seq, detail=detail)

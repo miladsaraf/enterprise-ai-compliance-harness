@@ -1,4 +1,7 @@
 errors:
+  approval_not_found: "Approval ticket '{ticket_id}' was not found."
+  approval_conflict: "Approval ticket '{ticket_id}' has status '{status}' and can no longer be decided."
+  report_unavailable: "Report '{report}' is not available: adapter '{adapter}' is not active."
   prohibited: "The request was blocked: prohibited practice under Art. 5 Regulation (EU) 2024/1689 ({rule_ids})."
   purpose_unknown: "Purpose '{purpose_id}' is not registered in the purpose register (Art. 49 / Art. 6(3))."
   invalid_request: "Invalid request: {detail}"
@@ -20,3 +23,27 @@ register:
 audit:
   valid: "The audit chain is valid."
   invalid: "The audit chain is invalid (sequence {seq}: {detail})."
+
+approvals:
+  approved: "Approval {ticket_id} was granted."
+  rejected: "Approval {ticket_id} was rejected."
+
+tools:
+  decision_allow: "The tool call is allowed by policy."
+  decision_block: "The tool call was blocked by policy."
+  decision_require_approval: "The tool call requires human approval (Art. 14). Approval ID: {ticket_id}."
+
+reports:
+  inventory:
+    title: "AI System Inventory (Annex IV)"
+    generated: "Generated"
+    system: "System"
+    policy_hash: "Policy hash (SHA-256)"
+    adapters: "Adapters"
+    purposes: "Purpose register (Art. 49 / Art. 6(3))"
+    audit: "Audit chain"
+    hitl: "Human approvals (Art. 14)"
+  audit_export:
+    title: "Audit export (hash chain)"
+    verification: "Verification"
+    events: "Events"

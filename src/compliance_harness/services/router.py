@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import time
+import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -36,6 +37,7 @@ from compliance_harness.core.models import (
 from compliance_harness.core.transparency import TransparencyService
 from compliance_harness.i18n import Translator
 from compliance_harness.services.adapters import AdapterRegistry, OptionalAdapter
+from compliance_harness.services.approvals import ApprovalService
 from compliance_harness.services.pii_shield import PIIShieldService
 from compliance_harness.telemetry.audit import AuditLog
 
@@ -124,6 +126,7 @@ class ComplianceRouter:
         upstream: UpstreamClient,
         transparency: TransparencyService,
         translator: Translator,
+        approvals: ApprovalService | None = None,
     ) -> None:
         self._policy = policy
         self._classifier = classifier
@@ -133,6 +136,7 @@ class ComplianceRouter:
         self._upstream = upstream
         self._transparency = transparency
         self._translator = translator
+        self._approvals = approvals
 
     async def handle_chat(
         self,
@@ -360,29 +364,57 @@ class ComplianceRouter:
             "purpose_id": purpose_id,
             "request_id": request_id,
         }
+        reason = f"Human approval required for {risk} AI Act request"
+        # The ticket id doubles as the agent-approval request id so the API can release the waiting request.
+        ticket_id = uuid.uuid4().hex
+        if self._approvals is not None:
+            await self._approvals.open_ticket(
+                ticket_id=ticket_id,
+                request_id=request_id,
+                source="chat",
+                action="chat.completion",
+                risk_level=risk,
+                locale=locale,
+                purpose_id=purpose_id,
+                model=model_name,
+                reason=reason,
+                details={"category": category, "rule_ids": rule_ids},
+                waiting=True,
+            )
         try:
             outcome = await asyncio.to_thread(
                 self._adapters.hitl.request,
                 "chat.completion",
                 args,
-                f"Human approval required for {risk} AI Act request",
+                reason,
+                ticket_id,
             )
         except AdapterError as exc:
+            if self._approvals is not None:
+                await self._approvals.close_unavailable(ticket_id, exc.details.get("detail") or exc.code)
             if self._handle_adapter_failure(self._adapters.hitl, exc, warnings, locale=locale):
                 raise
             return ApprovalInfo(status="failed_open")
+        approval_id = outcome.request_id or ticket_id
+        if outcome.status in ("approved", "denied") and self._approvals is not None:
+            await self._approvals.record_outcome(
+                ticket_id,
+                approved=outcome.status == "approved",
+                approver=outcome.approver,
+                comment=outcome.comment,
+            )
         if outcome.status == "pending":
             await self._audit_or_fail(
                 "approval_pending",
-                {"request_id": request_id, "approval_id": outcome.request_id, "risk_level": risk, "purpose_id": purpose_id},
+                {"request_id": request_id, "approval_id": approval_id, "risk_level": risk, "purpose_id": purpose_id},
                 request_id=request_id,
                 locale=locale,
                 risk_level=risk,
             )
             raise ApprovalPendingError(
-                params={"approval_id": outcome.request_id or request_id},
+                params={"approval_id": approval_id},
                 details={
-                    "approval_id": outcome.request_id,
+                    "approval_id": approval_id,
                     "risk_level": risk,
                     "legal_references": ["Art. 14 Regulation (EU) 2024/1689"],
                 },
@@ -393,7 +425,7 @@ class ComplianceRouter:
                 "approval_denied",
                 {
                     "request_id": request_id,
-                    "approval_id": outcome.request_id,
+                    "approval_id": approval_id,
                     "risk_level": risk,
                     "approver": outcome.approver,
                     "comment": outcome.comment,
@@ -404,7 +436,7 @@ class ComplianceRouter:
             )
             raise ApprovalDeniedError(
                 details={
-                    "approval_id": outcome.request_id,
+                    "approval_id": approval_id,
                     "risk_level": risk,
                     "approver": outcome.approver,
                     "comment": outcome.comment,
@@ -413,7 +445,7 @@ class ComplianceRouter:
             )
         return ApprovalInfo(
             status="approved",
-            request_id=outcome.request_id,
+            request_id=approval_id,
             approver=outcome.approver,
             comment=outcome.comment,
         )

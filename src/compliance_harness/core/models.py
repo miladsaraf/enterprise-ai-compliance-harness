@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from compliance_harness.config import FailMode, RiskLevel
+from compliance_harness.config import FailMode, RiskLevel, ToolDecision
 
 
 class ChatMessage(BaseModel):
@@ -143,6 +144,93 @@ class AuditVerifyResponse(BaseModel):
     signature_mode: str
     broken_at_seq: int | None = None
     detail: str | None = None
+
+
+class ApprovalCounts(BaseModel):
+    pending: int = 0
+    approved: int = 0
+    rejected: int = 0
+
+
+class ApprovalTicketResponse(BaseModel):
+    id: str
+    request_id: str | None = None
+    source: str
+    status: Literal["pending", "approved", "rejected"]
+    action: str
+    risk_level: str
+    locale: str | None = None
+    purpose_id: str | None = None
+    model: str | None = None
+    agent_role: str | None = None
+    reason: str = ""
+    details: dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime
+    expires_at: datetime | None = None
+    decided_at: datetime | None = None
+    reviewer_id: str | None = None
+    rationale: str | None = None
+
+
+class ApprovalListResponse(BaseModel):
+    tickets: list[ApprovalTicketResponse]
+    total: int
+    limit: int
+    offset: int
+    counts: ApprovalCounts
+
+
+class ApprovalDecisionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reviewer_id: str = Field(min_length=1, max_length=128)
+    rationale: str | None = Field(default=None, max_length=2000)
+
+
+class ApprovalRejectRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reviewer_id: str = Field(min_length=1, max_length=128)
+    rationale: str = Field(min_length=1, max_length=2000)
+
+
+class ApprovalDecisionResponse(BaseModel):
+    ticket: ApprovalTicketResponse
+    message: str
+    audit_seq: int | None = None
+    audit_hash: str | None = None
+
+
+class ToolEvaluateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tool: str = Field(min_length=1, max_length=128)
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    agent_role: str | None = Field(default=None, max_length=64)
+    risk_tier: RiskLevel | None = None
+    locale: str | None = None
+    purpose_id: str | None = None
+    require_approval: bool = False
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class ToolEvaluateResponse(BaseModel):
+    request_id: str
+    locale: str
+    tool: str
+    agent_role: str | None = None
+    decision: ToolDecision
+    risk_level: RiskLevel
+    rule_id: str | None = None
+    message: str
+    policy_reason: str = ""
+    legal_references: list[str] = Field(default_factory=list)
+    redacted_arguments: dict[str, Any] | None = None
+    redaction_count: int = 0
+    ticket_id: str | None = None
+    audit_seq: int | None = None
+    audit_hash: str | None = None
+    adapter_warnings: list[str] = Field(default_factory=list)
 
 
 class ErrorDetail(BaseModel):
