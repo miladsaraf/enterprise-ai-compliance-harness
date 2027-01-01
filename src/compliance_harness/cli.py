@@ -14,6 +14,7 @@ from compliance_harness.i18n import Translator
 from compliance_harness.main import create_app
 from compliance_harness.services.adapters import build_adapters
 from compliance_harness.services.approvals import ApprovalService
+from compliance_harness.services.evidence import build_evidence_bundle, verify_evidence_bundle
 from compliance_harness.services.policy_bundle import (
     TenantPolicyRegistry,
     load_policy_file,
@@ -554,6 +555,82 @@ def policy_diff_command(
                 f"{json.dumps(change['new'], default=str)[:80]}"
             )
     typer.echo(f"{len(changes)} change(s)")
+
+
+async def _build_bundle_zip(settings: PolicyConfig, tenant: str, locale: str | None) -> bytes:
+    database = Database(settings.service.database_url)
+    await database.init()
+    try:
+        translator = Translator(default_locale=settings.default_locale, supported_locales=settings.supported_locales)
+        resolved_locale = translator.negotiate(None, locale) if locale else settings.default_locale
+        adapters = build_adapters(settings)
+        audit = AuditLog(
+            database.session_factory, signing_key=settings.audit.signing_key, enabled=settings.audit.enabled
+        )
+        approvals = ApprovalService(
+            database.session_factory,
+            adapters.hitl,
+            audit,
+            timeout_seconds=settings.adapters.hitl.timeout_seconds,
+        )
+        policy = TenantPolicyRegistry(settings).policy_for(tenant)
+        return await build_evidence_bundle(
+            settings=policy,
+            translator=translator,
+            adapters=adapters,
+            audit=audit,
+            approvals=approvals,
+            locale=resolved_locale,
+            tenant_id=tenant,
+            signing_key=settings.audit.signing_key,
+        )
+    finally:
+        await database.dispose()
+
+
+@report_app.command("bundle")
+def report_bundle(
+    ctx: typer.Context,
+    out: Annotated[Path, typer.Option("--out", "-o", help="Output path for the ZIP evidence pack.")] = Path(
+        "compliance-evidence-pack.zip"
+    ),
+    tenant: Annotated[str, typer.Option("--tenant", help="Tenant id to scope audit events and approval counts.")] = "default",
+    locale: Annotated[str | None, typer.Option("--locale", help="Locale: de, en or fr.")] = None,
+) -> None:
+    """Build the signed compliance evidence pack (ZIP) with manifest, Annex IV draft, audit proof and CBOM."""
+    settings = _load_settings(ctx)
+    data = asyncio.run(_build_bundle_zip(settings, tenant, locale))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+    signature_mode = "hmac-sha256" if settings.audit.signing_key else "unsigned"
+    typer.echo(f"wrote {out} ({len(data)} bytes, signature: {signature_mode}, tenant: {tenant})")
+
+
+@report_app.command("verify-bundle")
+def report_verify_bundle(
+    ctx: typer.Context,
+    path: Annotated[Path, typer.Argument(help="Path to a compliance evidence pack ZIP.")],
+    json_output: Annotated[bool, typer.Option("--json", help="Emit JSON.")] = False,
+) -> None:
+    """Verify file checksums and the optional HMAC signature of a compliance evidence pack."""
+    settings = _load_settings(ctx)
+    if not path.is_file():
+        typer.echo(f"error: bundle not found: {path}", err=True)
+        raise typer.Exit(code=1)
+    result = verify_evidence_bundle(path.read_bytes(), signing_key=settings.audit.signing_key)
+    if json_output:
+        typer.echo(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        status = "valid" if result["valid"] else "invalid"
+        typer.echo(f"bundle: {status}")
+        typer.echo(f"manifest_schema_version: {result['manifest_schema_version']}")
+        typer.echo(f"files_verified: {len(result['files_verified'])}")
+        typer.echo(f"signature: {result['signature']} ({result['signature_mode']})")
+        for label in ("missing", "mismatched", "unlisted", "errors"):
+            if result[label]:
+                typer.echo(f"{label}: {json.dumps(result[label], ensure_ascii=False)}")
+    if not result["valid"]:
+        raise typer.Exit(code=1)
 
 
 def main() -> None:

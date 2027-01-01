@@ -1,0 +1,95 @@
+# Policy as Code
+
+All compliance behavior is driven by a YAML policy. The same file can be a plain `PolicyConfig` (as in the repository root `config.yaml`) or a versioned `PolicyBundle` envelope for change control:
+
+```yaml
+apiVersion: compliance.miladsaraf.com/v1
+kind: PolicyBundle
+metadata:
+  version: "2027.01"
+  description: "Production policy bundle"
+spec:
+  default_locale: de
+  supported_locales: [de, en, fr]
+  default_risk_level: limited_risk
+  default_legal_reference: "Art. 50(1) Regulation (EU) 2024/1689"
+  fail_mode_by_risk:
+    prohibited: closed
+    high_risk: closed
+    limited_risk: open
+    minimal_risk: open
+  # ... service, upstream, audit, auth, rate_limit, adapters, system,
+  # transparency, rules, tools, purposes, tenant_overrides
+```
+
+`metadata.version` becomes the effective `policy_version` when no explicit version is given. Any custom keys are rejected by the Pydantic schema if they are not part of the model.
+
+## Validation
+
+```bash
+ai-harness policy validate config.yaml
+ai-harness check-config
+```
+
+Validation checks the Pydantic schema, compiles every classifier and tool regex, validates purpose definitions and tenant overrides (including rule-id collisions), and reports the adapter matrix.
+
+## Hashing and diffing
+
+```bash
+ai-harness policy hash config.yaml
+ai-harness policy diff old-policy.yaml new-policy.yaml
+```
+
+The hash is a stable SHA-256 over the canonical policy document (excluding secrets loaded from environment variables) and is exposed as `policy_version` in `/api/v1/health`, chat responses and evidence manifests. The diff reports added, removed and changed keys as structured JSON or text so policy changes can go through code review like any other change.
+
+## Rule hooks
+
+Classifier rules support regex and keyword matching with risk-tier overrides:
+
+```yaml
+rules:
+  - id: annex3_recruitment
+    pattern: "(recruit|hiring|applicant|cv|resume|bewerbung)"
+    keywords: ["candidate ranking", "cv screening"]
+    risk_level: high_risk
+    legal_reference: "Annex III(4) Regulation (EU) 2024/1689"
+    reason: "Employment and worker-management use case."
+    approval_required: true
+```
+
+Tool rules use `tool_pattern` (compiled regex) with `decision: ALLOW | BLOCK | REQUIRE_APPROVAL`, a risk level and a reason. `high_risk_decision` defines the fallback for high-risk calls without an explicit rule.
+
+## Art. 6(3) documented exceptions
+
+Purposes and policy entries carry `documented_exception` records. When a listed high-risk use is exempt under Art. 6(3), record the narrow procedural task, improvement of a completed human activity or pattern detection rationale, the responsible person and the date. Exceptions are evidence, not automatic overrides: the classifier rules and risk tier remain explicit so reviewers can see exactly what was configured.
+
+## Tenant overrides
+
+`tenant_overrides` maps a tenant ID to a partial policy override (rules, tool rules, fail modes, disclosures). `TenantPolicyRegistry` resolves the effective policy per tenant without mutating rule IDs across tenants. The evidence bundle and `/api/v1/auth/me` make the tenant context visible.
+
+## Dry-run simulator
+
+`POST /api/v1/policy/simulate` (and the Console **Policy Simulator** tab) runs the real deterministic pipeline without calling an upstream model:
+
+Request:
+
+```json
+{
+  "prompt": "Rank these candidates for our hiring decision: Alice, Bob.",
+  "locale": "en",
+  "purpose_id": "recruitment_screening",
+  "tool": null,
+  "require_approval": true,
+  "record_audit": false
+}
+```
+
+Response fields include the matched rule, `risk_level`, `blocked`, `approval_required`, `tool_decision`, PII preview counts, transparency decision and `recorded`. By default no audit event is written and no upstream call is made; `record_audit: true` records a `policy_simulated` event for auditability of simulations.
+
+## Updating policy safely
+
+1. Edit the policy file and run `ai-harness policy validate`.
+2. Diff against the deployed version with `ai-harness policy diff`.
+3. Run the simulator for representative prompts and tool calls.
+4. Deploy and confirm the new `policy_version` on `/api/v1/health`.
+5. Export a fresh evidence pack so the manifest pins the new policy hash.

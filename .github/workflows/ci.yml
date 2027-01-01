@@ -28,6 +28,22 @@ jobs:
       - name: Install project with all extras
         run: uv pip install --python .venv/bin/python -e ".[all,dev]"
 
+      - name: Validate YAML, policy and configuration
+        run: |
+          .venv/bin/python -c "import yaml, pathlib; [yaml.safe_load(pathlib.Path(f).read_text()) for f in ['config.yaml', 'docker-compose.yml', 'ops/otel-collector.yaml', '.github/workflows/ci.yml', '.github/workflows/release.yml', 'charts/enterprise-ai-compliance-harness/Chart.yaml', 'charts/enterprise-ai-compliance-harness/values.yaml']]; print('yaml ok')"
+          .venv/bin/ai-harness policy validate config.yaml
+          .venv/bin/ai-harness check-config
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.16.0
+
+      - name: Lint and render Helm chart
+        run: |
+          helm lint charts/enterprise-ai-compliance-harness
+          helm template compliance charts/enterprise-ai-compliance-harness > /dev/null
+
       - name: Lint
         run: .venv/bin/ruff check .
 

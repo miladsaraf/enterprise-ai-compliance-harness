@@ -15,6 +15,10 @@ _REQUIRED_ENDPOINTS = (
     "/api/v1/reports/inventory",
     "/api/v1/reports/audit-export",
     "/api/v1/reports/cbom",
+    "/api/v1/reports/bundle",
+    "/api/v1/policy/simulate",
+    "/api/v1/auth/me",
+    "/metrics",
 )
 
 
@@ -85,5 +89,58 @@ def test_console_covers_all_three_languages() -> None:
     html = (_CONSOLE_DIR / "index.html").read_text(encoding="utf-8")
     for locale in ("de", "en", "fr"):
         assert f'data-locale="{locale}"' in html
-    for key in ("nav.overview", "nav.purposes", "nav.approvals", "nav.reports"):
+    for key in ("nav.overview", "nav.purposes", "nav.simulator", "nav.approvals", "nav.reports"):
         assert f'data-i18n="{key}"' in html
+
+
+def test_console_v1_features_are_present() -> None:
+    html = (_CONSOLE_DIR / "index.html").read_text(encoding="utf-8")
+    js = (_CONSOLE_DIR / "app.js").read_text(encoding="utf-8")
+    for element_id in (
+        "signin-modal",
+        "api-key-input",
+        "signin-form",
+        "auth-zone",
+        "sim-form",
+        "sim-prompt",
+        "sim-purpose",
+        "approval-risk-filter",
+        "ticket-drawer",
+        "drawer-close",
+        "metrics-refresh",
+        "metrics-snapshot",
+        "download-bundle",
+    ):
+        assert f'id="{element_id}"' in html, f"missing element {element_id}"
+    assert "x-api-key" in js
+    assert "sessionStorage" in js
+    assert "fetch(\"/metrics\"" in js
+    assert "/api/v1/reports/bundle" in js
+    assert "/api/v1/policy/simulate" in js
+    assert "/api/v1/auth/me" in js
+
+
+def test_console_i18n_keys_match_across_locales() -> None:
+    js = (_CONSOLE_DIR / "app.js").read_text(encoding="utf-8")
+    match = re.search(
+        r"const I18N = \{\n  de: \{(.*?)\n  \},\n  en: \{(.*?)\n  \},\n  fr: \{(.*?)\n  \}\n\};",
+        js,
+        re.DOTALL,
+    )
+    assert match is not None, "I18N block not found"
+    locale_blocks = dict(zip(("de", "en", "fr"), match.groups(), strict=True))
+    key_sets: dict[str, set[str]] = {}
+    for locale, block in locale_blocks.items():
+        keys = re.findall(r'^\s{4}"([^"]+)":', block, re.MULTILINE)
+        assert keys, f"no keys found for {locale}"
+        assert len(keys) == len(set(keys)), f"duplicate keys in {locale}"
+        key_sets[locale] = set(keys)
+    assert key_sets["de"] == key_sets["en"] == key_sets["fr"]
+
+    html = (_CONSOLE_DIR / "index.html").read_text(encoding="utf-8")
+    html_keys = set(re.findall(r'data-i18n="([^"]+)"', html)) | set(
+        re.findall(r'data-i18n-aria-label="([^"]+)"', html)
+    ) | set(re.findall(r'data-i18n-placeholder="([^"]+)"', html))
+    for locale, keys in key_sets.items():
+        missing = sorted(html_keys - keys)
+        assert not missing, f"keys used in index.html missing from {locale}: {missing}"

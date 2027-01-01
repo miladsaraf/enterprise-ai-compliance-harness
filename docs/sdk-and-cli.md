@@ -1,0 +1,127 @@
+# SDK and CLI
+
+## Python SDK
+
+```python
+import asyncio
+from compliance_harness import ComplianceGateway
+
+async def main() -> None:
+    async with ComplianceGateway(
+        base_url="http://127.0.0.1:8080",
+        api_key="aih_...",  # omit when auth.mode is disabled
+    ) as gateway:
+        health = await gateway.health()
+        print(health["policy_version"], health["auth_mode"])
+
+        reply = await gateway.chat(
+            "Contact max.mustermann@example.com about invoice 42.",
+            metadata={"purpose_id": "customer_support", "locale": "en"},
+        )
+        print(reply["choices"][0]["message"]["content"])
+        print(reply["compliance"]["risk_level"], reply["compliance"]["disclosure"])
+
+asyncio.run(main())
+```
+
+`ComplianceGateway` also exposes methods for approvals, tool evaluation, policy simulation, audit verification/export and reports. Errors raise `GatewayError` with the HTTP status, error code and `compliance` payload. `PolicyConfig` loads and validates local policy files in Python and computes `policy_hash`.
+
+## CLI
+
+Install with `pip install -e ".[all]"`, then `ai-harness --help`. The global `--config` option (or `AIH_CONFIG`) selects the policy file.
+
+### Gateway and diagnostics
+
+```bash
+ai-harness --config config.yaml serve
+ai-harness --config config.yaml check-config
+ai-harness --config config.yaml inspect
+ai-harness --config config.yaml inspect --classify "Rank these candidates for hiring"
+ai-harness --config config.yaml export-register --out register.json
+```
+
+### Audit
+
+```bash
+ai-harness --config config.yaml audit verify
+```
+
+Verifies the SHA-256 hash chain (and HMAC signatures when configured) and reports the first broken sequence number, or exits non-zero on tampering.
+
+### Reports and evidence
+
+```bash
+ai-harness --config config.yaml report inventory --format json
+ai-harness --config config.yaml report audit-export --out audit.json
+ai-harness --config config.yaml report cbom --out cbom.json
+ai-harness --config config.yaml report bundle --out evidence.zip --tenant acme --locale en
+ai-harness report verify-bundle evidence.zip
+ai-harness report verify-bundle evidence.zip --json
+```
+
+`report bundle` builds the signed compliance evidence pack (manifest, Annex IV technical documentation draft, Art. 49 register, audit chain and verification proof, CBOM, FRIA checklist template, disclaimer). `report verify-bundle` checks file checksums, the file list and the HMAC signature; pass `--signing-key` or set `AIH_AUDIT_SIGNING_KEY` to verify signatures.
+
+### API keys
+
+```bash
+ai-harness keys create --tenant acme --role admin --name bootstrap
+ai-harness keys create --tenant acme --role reviewer --name dpo
+ai-harness keys list
+ai-harness keys revoke <key_id>
+```
+
+Roles: `admin`, `reviewer`, `auditor`, `client`. Only the SHA-256 hash and 12-character prefix are stored.
+
+### Policy as code
+
+```bash
+ai-harness policy validate policy.yaml
+ai-harness policy hash policy.yaml
+ai-harness policy diff old.yaml new.yaml
+```
+
+## HTTP API overview
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `GET` | `/api/v1/health` | No auth, no rate limit; adapters, version, policy version, auth mode |
+| `GET` | `/api/v1/auth/me` | Caller tenant, role, key prefix, auth mode |
+| `POST` | `/api/v1/chat/completions` | OpenAI-compatible; `stream: true` for SSE |
+| `POST` | `/api/v1/policy/simulate` | Dry-run classifier, PII, risk tier, Art. 14/50 decisions |
+| `GET` | `/api/v1/register/purposes` | Art. 49 / Art. 6(3) purpose register |
+| `POST` | `/api/v1/tools/evaluate` | `ALLOW` / `BLOCK` / `REQUIRE_APPROVAL`, redacted arguments |
+| `GET` | `/api/v1/approvals` | Tenant-scoped list with `status`, `risk_tier` filters and counts |
+| `GET` | `/api/v1/approvals/{ticket_id}` | One ticket |
+| `POST` | `/api/v1/approvals/{ticket_id}/approve` | Reviewer decision with `reviewer_id` and optional `rationale` |
+| `POST` | `/api/v1/approvals/{ticket_id}/reject` | Reviewer decision with required `rationale` |
+| `GET` | `/api/v1/audit/events` | Tenant-scoped audit records |
+| `GET` | `/api/v1/audit/verify` | Chain verification result |
+| `GET` | `/api/v1/audit/export` | Verifiable hash-only audit export (JSON or Markdown) |
+| `GET` | `/api/v1/reports/inventory` | Annex IV-style inventory (JSON or Markdown) |
+| `GET` | `/api/v1/reports/audit-export` | Audit export via reports |
+| `GET` | `/api/v1/reports/cbom` | CycloneDX CBOM |
+| `GET` | `/api/v1/reports/bundle` | Signed evidence pack ZIP |
+| `GET` | `/metrics` | Prometheus text exposition |
+
+## Streaming example
+
+```python
+import httpx
+
+with httpx.stream(
+    "POST",
+    "http://127.0.0.1:8080/api/v1/chat/completions",
+    headers={"x-api-key": "aih_..."},
+    json={
+        "model": "gpt-4o-mini",
+        "stream": True,
+        "messages": [{"role": "user", "content": "Hello"}],
+        "metadata": {"locale": "en"},
+    },
+) as response:
+    for line in response.iter_lines():
+        if line:
+            print(line)
+```
+
+Events are OpenAI-compatible `chat.completion.chunk` objects ending in `data: [DONE]`. The final chunk carries the `compliance` block; when `transparency.stream_final_marker` is enabled, an SSE comment with the localized disclosure is emitted before completion.

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "enterprise-ai-compliance-harness"
-version = "0.4.0"
+version = "1.0.0"
 description = "Runtime enforcement and evidence gateway for the EU AI Act (Regulation (EU) 2024/1689) and GDPR."
 readme = "README.md"
 license = { text = "MIT" }
@@ -21,7 +21,7 @@ keywords = [
     "human-in-the-loop",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Information Technology",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",

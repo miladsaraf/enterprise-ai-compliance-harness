@@ -1,0 +1,15 @@
+Enterprise AI Compliance Harness {{ .Chart.AppVersion }} is deployed.
+
+1. Check the rollout:
+   kubectl get pods -n {{ .Release.Namespace }} -l "app.kubernetes.io/instance={{ .Release.Name }}"
+
+2. Create an API key inside the pod (required when AIH_AUTH__MODE=required):
+   kubectl exec -n {{ .Release.Namespace }} deploy/{{ include "harness.fullname" . }} -- \
+     ai-harness --config /app/config.yaml keys create --tenant default --role admin --name bootstrap
+
+3. Forward the service port:
+   kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "harness.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+
+4. Open the Web Console at http://127.0.0.1:{{ .Values.service.port }}/console/ and enter the API key when asked.
+
+Health endpoint: /api/v1/health (no API key needed).

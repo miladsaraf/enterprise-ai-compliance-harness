@@ -1,0 +1,66 @@
+# Changelog
+
+All notable changes to the Enterprise AI Compliance Harness are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/).
+
+## [1.0.0]
+
+### Added
+
+- **Signed compliance evidence pack:** `GET /api/v1/reports/bundle` (tenant scoped ZIP) and CLI `ai-harness report bundle` / `ai-harness report verify-bundle`. The pack contains a manifest with policy hash, file checksums and optional HMAC-SHA256 signature, an Annex IV technical documentation draft, the Art. 49 register, the audit chain with verification proof, a CycloneDX CBOM (or an honest unavailability note), a FRIA checklist template and a disclaimer.
+- **Web Console v1.0:** API key sign-in with role and tenant display, interactive Policy Simulator tab, approval queue filters, detail drawer and approve/reject with rationale, Audit & Evidence tab with chain verification, live metrics snapshot and one-click evidence pack download. DE/EN/FR parity is tested.
+- **Kubernetes Helm chart:** `charts/enterprise-ai-compliance-harness/` with Deployment, Service, optional Ingress, HPA and Secret, PodDisruptionBudget, ConfigMap, ServiceAccount, non-root read-only security context and liveness/readiness probes.
+- **Release workflow:** `.github/workflows/release.yml` runs verification, builds sdist/wheel, generates an SPDX SBOM, attaches artifacts to the GitHub release and publishes the container image to GHCR with provenance and SBOM.
+- **Benchmarks:** `benchmarks/run_gateway_bench.py` and documented local results in `docs/benchmarks.md`.
+- **End-to-end suite:** `tests/test_e2e_v1.py` covering key creation, tenant isolation, simulation, non-streaming and streaming chat, HITL approve/reject, tool governance, audit tamper detection and evidence pack verification.
+- **Documentation:** `docs/architecture.md`, `docs/eu-ai-act-mapping.md`, `docs/security-and-rbac.md`, `docs/policy-as-code.md`, `docs/deployment.md`, `docs/sdk-and-cli.md`, `docs/benchmarks.md`, `docs/runbook.md`, `mkdocs.yml`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, rewritten `README.md`.
+- `GET /api/v1/auth/me` identity endpoint; `/api/v1/health` now reports `policy_version`, `auth_mode` and `rate_limit_enabled`.
+
+### Changed
+
+- CI validates YAML manifests, policy bundles and Helm chart lint/render in addition to lint, type checks and tests.
+- Approval ticket responses include `tenant_id`.
+
+## [0.4.0]
+
+### Added
+
+- **Authentication, RBAC and multi-tenancy:** hashed API keys (`aih_` prefix, SHA-256 storage, prefix shown for identification) with `admin`, `reviewer`, `auditor` and `client` roles; `auth.mode: disabled | required`; tenant scoping for audit events, approvals, tool evaluations and reports.
+- **Rate limiting and security headers:** tenant-keyed token-bucket limiter with `Retry-After`, security headers, request IDs and strict CORS configuration.
+- **Policy as code:** versioned `PolicyBundle` envelope, Pydantic validation, keyword and regex rule hooks, tenant overrides, Art. 6(3) documented exception records; CLI `ai-harness policy validate | diff | hash`; dry-run simulator `POST /api/v1/policy/simulate`.
+- **Streaming:** `stream: true` Server-Sent Events on `POST /api/v1/chat/completions` with pre-stream Art. 5/Art. 14 gates, PII restoration across split chunks, localized disclosure marker and completed audit records for success, error and aborted streams.
+- **Database migrations:** Alembic (`alembic.ini`, `migrations/`) for SQLite and PostgreSQL 16 with indexes for `tenant_id`, `created_at`, `risk_tier`, approval status and chain sequence.
+- **Observability:** Prometheus `GET /metrics` with request, risk, Art. 5 block, HITL, PII, RAG, upstream latency, auth and rate-limit metrics without prompts or PII in labels.
+- **CLI API key management:** `ai-harness keys create | list | revoke`.
+- Tests for RBAC, tenant isolation, rate limiting, policy bundles/simulator, streaming, migrations, metrics and security.
+
+## [0.3.0]
+
+### Added
+
+- European Web Console at `/console` with DE/EN/FR locales, light/dark mode, overview, purpose register, approval queue and reports views wired to live endpoints.
+- Human approval API (`/api/v1/approvals`, approve/reject with reviewer and rationale) and the `agent-approval` bridge.
+- Report endpoints: Annex IV-style inventory, hash-only audit export and CycloneDX CBOM.
+- `ai-harness report inventory | audit-export | cbom` CLI commands.
+- Localized transparency disclosures, streaming-compatible PII restoration service, and additional adapter fail-mode handling.
+- Docker Compose stack with PostgreSQL 16, OpenTelemetry Collector and Jaeger; multi-stage Dockerfile.
+
+## [0.2.0]
+
+### Added
+
+- Tool-call governance endpoint `POST /api/v1/tools/evaluate` returning `ALLOW`, `BLOCK` or `REQUIRE_APPROVAL` with argument redaction and audit events.
+- RAG grounding gate with citation and prompt-injection checks (`rag-grounding-gate` adapter).
+- Migration-aware purpose register (`/api/v1/register/purposes`, `ai-harness export-register`) with Art. 6(3) exception records.
+- Hash-chained audit trail with optional HMAC signatures, verification CLI and `/api/v1/audit/verify`.
+- Structured JSON logging and OpenTelemetry tracing; initial Web Console and Python SDK (`ComplianceGateway`).
+- Tests for tools, register, audit chain, PII adapters and gateway behavior.
+
+## [0.1.0]
+
+### Added
+
+- Initial OpenAI-compatible compliance gateway: `POST /api/v1/chat/completions` with deterministic Art. 5 prohibited-practice blocking, Annex III high-risk routing through human approval, and Art. 50 transparency disclosures.
+- Reversible PII redaction and restoration via `llm-pii-shield`.
+- SQLite persistence with async SQLAlchemy, hash-only audit events, localized error and compliance messages in German, English and French.
+- Policy configuration in `config.yaml` with SHA-256 policy hash, Typer CLI (`ai-harness serve | check-config | inspect | audit verify`).
+- Multi-stage Dockerfile, Docker Compose, and continuous integration with lint, type checks and tests.

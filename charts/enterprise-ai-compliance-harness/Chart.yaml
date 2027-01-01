@@ -1,0 +1,19 @@
+apiVersion: v2
+name: enterprise-ai-compliance-harness
+description: EU AI Act runtime enforcement and evidence gateway with an OpenAI-compatible API, Web Console and hash-chained audit trail.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+kubeVersion: ">=1.27.0-0"
+home: https://github.com/miladsaraf/enterprise-ai-compliance-harness
+sources:
+  - https://github.com/miladsaraf/enterprise-ai-compliance-harness
+keywords:
+  - eu-ai-act
+  - compliance
+  - governance
+  - openai-gateway
+  - audit
+maintainers:
+  - name: Milad Saraf
+    email: info@miladsaraf.com

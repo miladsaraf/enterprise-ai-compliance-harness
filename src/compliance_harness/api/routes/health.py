@@ -21,8 +21,11 @@ async def health(container: Container) -> HealthResponse:
         service="enterprise-ai-compliance-harness",
         version=__version__,
         policy_hash=container.settings.policy_hash,
+        policy_version=container.settings.policy_version,
         default_locale=container.settings.default_locale,
         supported_locales=list(container.settings.supported_locales),
         audit_mode=container.audit.signature_mode,
+        auth_mode=container.settings.auth.mode,
+        rate_limit_enabled=container.settings.rate_limit.enabled,
         adapters=statuses,
     )

@@ -111,10 +111,21 @@ class HealthResponse(BaseModel):
     service: str
     version: str
     policy_hash: str
+    policy_version: str = "1.0.0"
     default_locale: str
     supported_locales: list[str]
     audit_mode: str
+    auth_mode: str = "disabled"
+    rate_limit_enabled: bool = True
     adapters: list[AdapterStatusModel]
+
+
+class AuthMeResponse(BaseModel):
+    tenant_id: str
+    role: str
+    key_id: str | None = None
+    name: str | None = None
+    auth_mode: str = "disabled"
 
 
 class PurposeRegisterEntry(BaseModel):

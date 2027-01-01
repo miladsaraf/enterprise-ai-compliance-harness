@@ -17,6 +17,7 @@
       </div>
     </div>
     <div class="controls">
+      <div id="auth-zone" class="auth-zone" hidden></div>
       <div class="segmented" role="group" data-i18n-aria-label="controls.language">
         <button type="button" data-locale="de">DE</button>
         <button type="button" data-locale="en">EN</button>
@@ -33,8 +34,9 @@
     <nav class="tabs" role="tablist" data-i18n-aria-label="controls.tabs">
       <button type="button" role="tab" class="tab" data-tab="overview" aria-selected="true" data-i18n="nav.overview">Overview</button>
       <button type="button" role="tab" class="tab" data-tab="purposes" aria-selected="false" data-i18n="nav.purposes">Purposes</button>
+      <button type="button" role="tab" class="tab" data-tab="simulator" aria-selected="false" data-i18n="nav.simulator">Policy simulator</button>
       <button type="button" role="tab" class="tab" data-tab="approvals" aria-selected="false" data-i18n="nav.approvals">Approvals</button>
-      <button type="button" role="tab" class="tab" data-tab="reports" aria-selected="false" data-i18n="nav.reports">Audit &amp; Reports</button>
+      <button type="button" role="tab" class="tab" data-tab="reports" aria-selected="false" data-i18n="nav.reports">Audit &amp; Evidence</button>
     </nav>
 
     <section class="panel" data-panel="overview">
@@ -93,6 +95,50 @@
       </article>
     </section>
 
+    <section class="panel" data-panel="simulator" hidden>
+      <article class="card">
+        <h2 data-i18n="simulator.title">Policy simulator</h2>
+        <p class="muted" data-i18n="simulator.description">Dry-run the active policy: classification, PII preview and Art. 14 / Art. 50 decisions. No model call happens.</p>
+        <form id="sim-form" class="sim-form">
+          <label class="field">
+            <span data-i18n="simulator.prompt">Prompt</span>
+            <textarea id="sim-prompt" rows="4" maxlength="20000" placeholder="…" data-i18n-placeholder="simulator.promptPlaceholder"></textarea>
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span data-i18n="simulator.purpose">Purpose</span>
+              <select id="sim-purpose">
+                <option value="" data-i18n="simulator.purposeNone">No purpose</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="simulator.riskTier">Risk tier override</span>
+              <select id="sim-risk-tier">
+                <option value="" data-i18n="simulator.riskNone">No override</option>
+                <option value="minimal_risk" data-i18n="risk.minimal_risk">Minimal risk</option>
+                <option value="limited_risk" data-i18n="risk.limited_risk">Limited risk</option>
+                <option value="high_risk" data-i18n="risk.high_risk">High risk</option>
+                <option value="prohibited" data-i18n="risk.prohibited">Prohibited</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="simulator.tool">Tool (optional)</span>
+              <input id="sim-tool" type="text" maxlength="128" autocomplete="off" placeholder="shell_exec">
+            </label>
+          </div>
+          <div class="field-row checks">
+            <label class="check"><input id="sim-require-approval" type="checkbox"> <span data-i18n="simulator.requireApproval">Require approval</span></label>
+            <label class="check"><input id="sim-record-audit" type="checkbox"> <span data-i18n="simulator.recordAudit">Record hash-only audit event</span></label>
+          </div>
+          <div class="field-row">
+            <button type="submit" id="sim-run" class="button" data-i18n="simulator.run">Simulate</button>
+          </div>
+        </form>
+        <p id="sim-error" class="result fail" hidden></p>
+        <div id="sim-result" class="sim-result" hidden></div>
+      </article>
+    </section>
+
     <section class="panel" data-panel="approvals" hidden>
       <article class="card">
         <div class="card-head">
@@ -100,15 +146,27 @@
             <h2 data-i18n="approvals.title">Human approval queue</h2>
             <p class="muted" data-i18n="approvals.description">Art. 14 human oversight</p>
           </div>
-          <label class="inline-field">
-            <span data-i18n="approvals.filter">Filter</span>
-            <select id="approval-filter">
-              <option value="" data-i18n="approvals.all">All</option>
-              <option value="pending" data-i18n="approvals.pending">Pending</option>
-              <option value="approved" data-i18n="approvals.approved">Approved</option>
-              <option value="rejected" data-i18n="approvals.rejected">Rejected</option>
-            </select>
-          </label>
+          <div class="filters">
+            <label class="inline-field">
+              <span data-i18n="approvals.filter">Status</span>
+              <select id="approval-filter">
+                <option value="" data-i18n="approvals.all">All</option>
+                <option value="pending" data-i18n="approvals.pending">Pending</option>
+                <option value="approved" data-i18n="approvals.approved">Approved</option>
+                <option value="rejected" data-i18n="approvals.rejected">Rejected</option>
+              </select>
+            </label>
+            <label class="inline-field">
+              <span data-i18n="approvals.riskFilter">Risk tier</span>
+              <select id="approval-risk-filter">
+                <option value="" data-i18n="approvals.all">All</option>
+                <option value="prohibited" data-i18n="risk.prohibited">Prohibited</option>
+                <option value="high_risk" data-i18n="risk.high_risk">High risk</option>
+                <option value="limited_risk" data-i18n="risk.limited_risk">Limited risk</option>
+                <option value="minimal_risk" data-i18n="risk.minimal_risk">Minimal risk</option>
+              </select>
+            </label>
+          </div>
         </div>
         <div id="approval-list" class="approval-list"></div>
         <p id="approval-empty" class="empty" hidden data-i18n="approvals.empty">No approval tickets.</p>
@@ -124,31 +182,70 @@
           <p id="verify-result" class="result" hidden></p>
         </article>
         <article class="card">
+          <h2 data-i18n="reports.metricsTitle">Metrics snapshot</h2>
+          <p class="muted" data-i18n="reports.metricsHint">Live counters from the Prometheus metrics endpoint.</p>
+          <button type="button" id="metrics-refresh" class="button ghost" data-i18n="reports.metricsRefresh">Load metrics</button>
+          <dl id="metrics-snapshot" class="facts"></dl>
+        </article>
+        <article class="card emphasis">
+          <h2 data-i18n="reports.bundleTitle">Compliance evidence pack</h2>
+          <p class="muted" data-i18n="reports.bundleHint">One ZIP with manifest and checksums, Annex IV draft, purpose register, audit proof, CBOM, FRIA checklist and disclaimer. This tenant only.</p>
+          <button type="button" id="download-bundle" class="button" data-i18n="reports.bundleDownload">Download evidence pack (ZIP)</button>
+          <p id="bundle-result" class="result" hidden></p>
+        </article>
+        <article class="card">
           <h2 data-i18n="reports.inventoryTitle">AI system inventory</h2>
           <p class="muted" data-i18n="reports.inventoryHint">Annex IV summary: policy, adapters, purposes, audit, HITL.</p>
           <div class="link-row">
-            <a class="button ghost" href="/api/v1/reports/inventory?format=json" target="_blank" rel="noopener" data-i18n="reports.inventoryJson">JSON</a>
-            <a class="button ghost" href="/api/v1/reports/inventory?format=md" target="_blank" rel="noopener" data-i18n="reports.inventoryMd">Markdown</a>
+            <button type="button" class="button ghost" data-download="/api/v1/reports/inventory?format=json" data-filename="inventory.json" data-i18n="reports.inventoryJson">JSON</button>
+            <button type="button" class="button ghost" data-download="/api/v1/reports/inventory?format=md" data-filename="inventory.md" data-i18n="reports.inventoryMd">Markdown</button>
           </div>
         </article>
         <article class="card">
           <h2 data-i18n="reports.exportTitle">Audit trail export</h2>
           <p class="muted" data-i18n="reports.exportHint">Hash-only slice with verification status.</p>
           <div class="link-row">
-            <a class="button ghost" href="/api/v1/reports/audit-export?format=json" target="_blank" rel="noopener" data-i18n="reports.auditExportJson">JSON</a>
-            <a class="button ghost" href="/api/v1/reports/audit-export?format=md" target="_blank" rel="noopener" data-i18n="reports.auditExportMd">Markdown</a>
+            <button type="button" class="button ghost" data-download="/api/v1/reports/audit-export?format=json" data-filename="audit-export.json" data-i18n="reports.auditExportJson">JSON</button>
+            <button type="button" class="button ghost" data-download="/api/v1/reports/audit-export?format=md" data-filename="audit-export.md" data-i18n="reports.auditExportMd">Markdown</button>
           </div>
         </article>
         <article class="card">
           <h2 data-i18n="reports.cbomTitle">Cryptographic inventory (CBOM)</h2>
           <p class="muted" data-i18n="reports.cbomHint">CycloneDX CBOM from pqc-cbom-scan.</p>
           <div class="link-row">
-            <a class="button ghost" href="/api/v1/reports/cbom" target="_blank" rel="noopener" data-i18n="reports.cbom">CBOM JSON</a>
+            <button type="button" class="button ghost" data-download="/api/v1/reports/cbom" data-filename="cbom.json" data-i18n="reports.cbom">CBOM JSON</button>
           </div>
         </article>
       </div>
     </section>
   </main>
+
+  <aside id="ticket-drawer" class="drawer" hidden aria-hidden="true">
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-head">
+        <h2 id="drawer-title" data-i18n="approvals.drawerTitle">Approval ticket</h2>
+        <button type="button" id="drawer-close" class="button ghost" data-i18n="approvals.close">Close</button>
+      </div>
+      <div id="ticket-drawer-body" class="drawer-body"></div>
+    </div>
+  </aside>
+
+  <div id="signin-modal" class="modal" hidden aria-hidden="true">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="signin-title">
+      <h2 id="signin-title" data-i18n="auth.title">API key required</h2>
+      <p class="muted" data-i18n="auth.hint">This deployment requires an API key. Paste the key created with the keys command. It is kept for this browser tab only.</p>
+      <form id="signin-form" class="signin-form">
+        <label class="field">
+          <span data-i18n="auth.keyLabel">API key</span>
+          <input id="api-key-input" name="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="aih_…" data-i18n-placeholder="auth.keyPlaceholder">
+        </label>
+        <p id="signin-error" class="result fail" hidden></p>
+        <div class="field-row">
+          <button type="submit" class="button" data-i18n="auth.submit">Sign in</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <footer class="footer">
     <p data-i18n="footer.note">Technical runtime enforcement and evidence layer. Not legal advice or regulatory certification.</p>

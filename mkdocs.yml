@@ -1,0 +1,52 @@
+site_name: Enterprise AI Compliance Harness
+site_description: Self-hosted EU AI Act and GDPR runtime enforcement and evidence gateway.
+site_url: https://github.com/miladsaraf/enterprise-ai-compliance-harness
+repo_url: https://github.com/miladsaraf/enterprise-ai-compliance-harness
+repo_name: miladsaraf/enterprise-ai-compliance-harness
+edit_uri: edit/main/docs/
+copyright: Copyright &copy; Milad Saraf
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.suggest
+  palette:
+    - scheme: default
+      primary: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+nav:
+  - Home: index.md
+  - Architecture: architecture.md
+  - EU AI Act Mapping: eu-ai-act-mapping.md
+  - Security and RBAC: security-and-rbac.md
+  - Policy as Code: policy-as-code.md
+  - Deployment: deployment.md
+  - SDK and CLI: sdk-and-cli.md
+  - Benchmarks: benchmarks.md
+  - Runbook: runbook.md
+
+markdown_extensions:
+  - admonition
+  - tables
+  - fenced_code
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+validation:
+  links:
+    absolute_links: info

@@ -1,0 +1,176 @@
+# Default values for enterprise-ai-compliance-harness.
+replicaCount: 2
+
+image:
+  repository: ghcr.io/miladsaraf/enterprise-ai-compliance-harness
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podAnnotations: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 10001
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: harness.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Runtime environment (non-secret).
+env:
+  AIH_SERVICE__HOST: "0.0.0.0"
+  AIH_SERVICE__PORT: "8080"
+  # Set to required in production and provide keys through the Secret below.
+  AIH_AUTH__MODE: "required"
+  AIH_UPSTREAM__BASE_URL: ""
+  AIH_UPSTREAM__DEFAULT_MODEL: "gpt-4o-mini"
+  # PostgreSQL example (omit to use the bundled SQLite path on the data volume):
+  # AIH_SERVICE__DATABASE_URL: "postgresql+asyncpg://harness:harness@postgres:5432/harness"
+
+# Secret references: either reuse an existing Secret or create one from stringData.
+# Keep real secrets out of values files; pass them with --set-string or an external secret manager.
+secret:
+  existingSecret: ""
+  create: false
+  name: ""
+  stringData: {}
+
+# Policy mounted at /app/config.yaml. Replace with your own PolicyBundle-compatible YAML.
+config:
+  policy: |
+    default_locale: de
+    supported_locales: [de, en, fr]
+    default_risk_level: limited_risk
+    default_legal_reference: "Art. 50(1) Regulation (EU) 2024/1689"
+    fail_mode_by_risk:
+      prohibited: closed
+      high_risk: closed
+      limited_risk: open
+      minimal_risk: open
+    service:
+      host: "0.0.0.0"
+      port: 8080
+      database_url: "sqlite+aiosqlite:////app/data/harness.db"
+      cors_origins: []
+      log_level: "INFO"
+    upstream:
+      base_url: ""
+      api_key_env: "OPENAI_API_KEY"
+      default_model: "gpt-4o-mini"
+      timeout_seconds: 60.0
+    audit:
+      enabled: true
+      store_content: false
+      signing_key_env: "AIH_AUDIT_SIGNING_KEY"
+    auth:
+      mode: required
+      header_name: x-api-key
+    rate_limit:
+      enabled: true
+      requests_per_minute: 120
+      burst: 30
+      backend: memory
+    adapters:
+      pii:
+        enabled: true
+        fail_mode: closed
+        region: EU
+        restore_in_response: true
+      rag:
+        enabled: true
+        fail_mode: closed
+        min_score: 0.65
+        require_citations: true
+        block_on_injection: true
+      hitl:
+        enabled: true
+        fail_mode: closed
+        directory: /app/data/approvals
+        audit_path: /app/data/approvals/audit.jsonl
+        timeout_seconds: 300.0
+        poll_seconds: 0.2
+        approval_required_risks: [high_risk]
+      pqc:
+        enabled: true
+        fail_mode: open
+        scan_root: "."
+        ignore_dirs: [.git, .venv, data]
+      edge:
+        enabled: true
+        fail_mode: open
+        mode: balanced
+    system:
+      name: Enterprise AI Compliance Harness
+      role: provider
+      description: Runtime enforcement and evidence layer for the EU AI Act and GDPR.
+    transparency:
+      disclosures:
+        de: "Dies ist eine Antwort eines KI-Systems."
+        en: "This response comes from an AI system."
+        fr: "Cette réponse provient d'un système d'IA."
+      synthetic_notice:
+        de: "Dieser Inhalt wurde künstlich erzeugt oder manipuliert (Art. 50 Abs. 2 und 4)."
+        en: "This content was artificially produced or manipulated (Art. 50(2) and (4))."
+        fr: "Ce contenu a été produit ou manipulé artificiellement (art. 50, par. 2 et 4)."
+      stream_final_marker: true
+    rules: []
+    tools:
+      default_decision: ALLOW
+      high_risk_decision: REQUIRE_APPROVAL
+      rules: []
+    purposes: []
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

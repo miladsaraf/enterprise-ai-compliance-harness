@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
 from compliance_harness.api.deps import AuditorRole, Container
+from compliance_harness.services.evidence import build_evidence_bundle
 from compliance_harness.services.reports import (
     build_audit_export,
     build_cbom,
@@ -73,3 +75,31 @@ async def audit_export_report(
 async def cbom_report(principal: AuditorRole, container: Container) -> JSONResponse:
     cbom: dict[str, Any] = build_cbom(container.adapters)
     return JSONResponse(content=cbom)
+
+
+@router.get("/bundle", summary="Signed compliance evidence pack (ZIP)")
+async def evidence_bundle_report(
+    request: Request,
+    principal: AuditorRole,
+    container: Container,
+    locale: str | None = None,
+) -> Response:
+    resolved = container.translator.negotiate(request.headers.get("accept-language"), locale)
+    settings = container.policies.policy_for(principal.tenant_id)
+    payload = await build_evidence_bundle(
+        settings=settings,
+        translator=container.translator,
+        adapters=container.adapters,
+        audit=container.audit,
+        approvals=container.approvals,
+        locale=resolved,
+        tenant_id=principal.tenant_id,
+        signing_key=container.settings.audit.signing_key,
+    )
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    filename = f"compliance-evidence-{principal.tenant_id}-{timestamp}.zip"
+    return Response(
+        content=payload,
+        media_type="application/zip",
+        headers={"content-disposition": f'attachment; filename="{filename}"'},
+    )

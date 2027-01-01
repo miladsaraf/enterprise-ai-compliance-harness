@@ -18,6 +18,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from compliance_harness import __version__
 from compliance_harness.api.routes import approvals as approvals_routes
 from compliance_harness.api.routes import audit as audit_routes
+from compliance_harness.api.routes import auth as auth_routes
 from compliance_harness.api.routes import gateway as gateway_routes
 from compliance_harness.api.routes import health as health_routes
 from compliance_harness.api.routes import metrics as metrics_routes
@@ -359,6 +360,7 @@ def create_app(
         lifespan=lifespan,
         openapi_tags=[
             {"name": "gateway", "description": "OpenAI-compatible chat completions (JSON or SSE) through the compliance pipeline."},
+            {"name": "auth", "description": "Caller identity (tenant and role) for the active API key."},
             {"name": "policy", "description": "Policy-as-code validation and dry-run simulation."},
             {"name": "audit", "description": "Audit log verification."},
             {"name": "register", "description": "Purpose register (Art. 49 / Art. 6(3))."},
@@ -437,6 +439,7 @@ def create_app(
         )
 
     app.include_router(gateway_routes.router)
+    app.include_router(auth_routes.router)
     app.include_router(policy_routes.router)
     app.include_router(audit_routes.router)
     app.include_router(register_routes.router)
