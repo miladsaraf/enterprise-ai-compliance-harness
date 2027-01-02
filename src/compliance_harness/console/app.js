@@ -162,6 +162,9 @@ const I18N = {
     "reports.cbomTitle": "Kryptoinventar (CBOM)",
     "reports.cbomHint": "CycloneDX-CBOM aus pqc-cbom-scan.",
     "reports.cbom": "CBOM JSON",
+    "reports.checkpointTitle": "Audit-Checkpoint",
+    "reports.checkpointHint": "Signierter Kettenkopf zur Archivierung außerhalb der Datenbank. Spätere Prüfungen erkennen Kürzung oder vollständigen Austausch.",
+    "reports.checkpointDownload": "Checkpoint (JSON)",
     "reports.downloading": "Download läuft …",
     "reports.downloadDone": "{name} geladen.",
     "reports.downloadFailed": "Download fehlgeschlagen: {detail}",
@@ -366,6 +369,9 @@ const I18N = {
     "reports.cbomTitle": "Cryptographic inventory (CBOM)",
     "reports.cbomHint": "CycloneDX CBOM from pqc-cbom-scan.",
     "reports.cbom": "CBOM JSON",
+    "reports.checkpointTitle": "Audit checkpoint",
+    "reports.checkpointHint": "Signed chain head to archive outside the database. Later checks detect truncation or full replacement.",
+    "reports.checkpointDownload": "Checkpoint JSON",
     "reports.downloading": "Downloading …",
     "reports.downloadDone": "{name} downloaded.",
     "reports.downloadFailed": "Download failed: {detail}",
@@ -570,6 +576,9 @@ const I18N = {
     "reports.cbomTitle": "Inventaire cryptographique (CBOM)",
     "reports.cbomHint": "CBOM CycloneDX issu de pqc-cbom-scan.",
     "reports.cbom": "CBOM JSON",
+    "reports.checkpointTitle": "Point de contrôle d'audit",
+    "reports.checkpointHint": "Tête de chaîne signée à archiver hors de la base de données. Les contrôles ultérieurs détectent la troncature ou le remplacement complet.",
+    "reports.checkpointDownload": "Point de contrôle JSON",
     "reports.downloading": "Téléchargement en cours …",
     "reports.downloadDone": "{name} téléchargé.",
     "reports.downloadFailed": "Échec du téléchargement : {detail}",
@@ -774,6 +783,9 @@ const I18N = {
     "reports.cbomTitle": "Inventario crittografico (CBOM)",
     "reports.cbomHint": "CBOM CycloneDX da pqc-cbom-scan.",
     "reports.cbom": "CBOM JSON",
+    "reports.checkpointTitle": "Punto di controllo dell'audit",
+    "reports.checkpointHint": "Testa della catena firmata da archiviare fuori dal database. I controlli successivi rilevano troncamento o sostituzione completa.",
+    "reports.checkpointDownload": "Punto di controllo JSON",
     "reports.downloading": "Download in corso …",
     "reports.downloadDone": "{name} scaricato.",
     "reports.downloadFailed": "Download non riuscito: {detail}",
@@ -978,6 +990,9 @@ const I18N = {
     "reports.cbomTitle": "Inventario criptográfico (CBOM)",
     "reports.cbomHint": "CBOM CycloneDX de pqc-cbom-scan.",
     "reports.cbom": "CBOM JSON",
+    "reports.checkpointTitle": "Punto de control de auditoría",
+    "reports.checkpointHint": "Cabeza de cadena firmada para archivar fuera de la base de datos. Las comprobaciones posteriores detectan truncamiento o sustitución completa.",
+    "reports.checkpointDownload": "Punto de control JSON",
     "reports.downloading": "Descargando …",
     "reports.downloadDone": "{name} descargado.",
     "reports.downloadFailed": "Error de descarga: {detail}",
@@ -2134,6 +2149,7 @@ async function init() {
   }
   await loadIdentity();
   const querySample = params.get("sample");
+  const queryTicket = params.get("ticket");
   if (querySample && SIM_SAMPLES[querySample]) {
     showTab("simulator");
     await loadPurposes();
@@ -2143,6 +2159,14 @@ async function init() {
   } else if (params.get("verify") === "1") {
     showTab("reports");
     await verifyAudit();
+  } else if (queryTicket) {
+    showTab("approvals");
+    if (params.get("status") === "all") {
+      state.approvalFilter = "";
+      el("approval-filter").value = "";
+    }
+    await loadApprovals();
+    openTicketDrawer(queryTicket);
   } else {
     showTab(state.tab);
   }

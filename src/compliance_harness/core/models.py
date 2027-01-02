@@ -157,6 +157,38 @@ class AuditVerifyResponse(BaseModel):
     detail: str | None = None
 
 
+class AuditCheckpointResponse(BaseModel):
+    seq: int
+    head_hash: str
+    event_count: int
+    timestamp: str
+    policy_sha256: str
+    signature_mode: str
+    signature_algorithm: str | None = None
+    signature: str | None = None
+
+
+class WebhookDeliveryResponse(BaseModel):
+    id: str
+    tenant_id: str
+    event: str
+    url: str
+    payload: dict[str, Any] = Field(default_factory=dict)
+    status: Literal["pending", "delivered", "dead_letter"]
+    attempts: int
+    last_status_code: int | None = None
+    last_error: str | None = None
+    created_at: datetime
+    last_attempt_at: datetime | None = None
+
+
+class WebhookDeliveryListResponse(BaseModel):
+    deliveries: list[WebhookDeliveryResponse]
+    total: int
+    limit: int
+    offset: int
+
+
 class ApprovalCounts(BaseModel):
     pending: int = 0
     approved: int = 0

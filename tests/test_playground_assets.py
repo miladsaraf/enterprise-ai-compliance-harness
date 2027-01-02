@@ -110,6 +110,9 @@ console.log(JSON.stringify(out));
     assert data["scenarios"]["support"]["risk"] == "limited_risk"
     assert data["scenarios"]["support"]["pii"] == ["EMAIL", "IBAN", "PHONE"]
     assert data["scenarios"]["support"]["restored"] is True
+    assert "<EMAIL_1>" in data["scenarios"]["support"]["redacted"]
+    assert "<IBAN_1>" in data["scenarios"]["support"]["redacted"]
+    assert "<PHONE_1>" in data["scenarios"]["support"]["redacted"]
     assert "anna.schmidt@example.com" not in data["scenarios"]["support"]["redacted"]
     assert "DE89 3704" not in data["scenarios"]["support"]["redacted"]
     assert data["chain"] == {"before": True, "count": 2, "after": False, "seq": 1}
@@ -123,6 +126,17 @@ def test_console_javascript_syntax() -> None:
         capture_output=True,
         text=True,
     )
+
+
+def test_ci_includes_postgres_and_browser_smoke_jobs() -> None:
+    assert (REPO_ROOT / "scripts" / "browser_smoke.py").is_file()
+    ci = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "  postgres:" in ci
+    assert "postgres:16" in ci
+    assert "AIH_TEST_POSTGRES_URL" in ci
+    assert "  browser-smoke:" in ci
+    assert "playwright install --with-deps chromium" in ci
+    assert "scripts/browser_smoke.py" in ci
 
 
 def test_typescript_client_covers_core_endpoints() -> None:

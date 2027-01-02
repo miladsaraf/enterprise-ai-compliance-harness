@@ -384,9 +384,9 @@
   ];
 
   const PII_RULES = [
-    { kind: "EMAIL", label: "<EMAIL_>", pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g },
-    { kind: "IBAN", label: "<IBAN_>", pattern: /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?\b/g },
-    { kind: "PHONE", label: "<PHONE_>", pattern: /(?:\+\d{1,3}[\s-]?\d[\d\s()-]{5,}\d)|(?:\(\d{2,4}\)[\s-]?\d[\d\s-]{5,}\d)|(?:\b\d{3,4}[\s-]\d{3,4}[\s-]\d{2,4}\b)/g }
+    { kind: "EMAIL", label: "<EMAIL_", pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g },
+    { kind: "IBAN", label: "<IBAN_", pattern: /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?\b/g },
+    { kind: "PHONE", label: "<PHONE_", pattern: /(?:\+\d{1,3}[\s-]?\d[\d\s()-]{5,}\d)|(?:\(\d{2,4}\)[\s-]?\d[\d\s-]{5,}\d)|(?:\b\d{3,4}[\s-]\d{3,4}[\s-]\d{2,4}\b)/g }
   ];
 
   const SCENARIOS = {
@@ -789,11 +789,8 @@
     });
     el("tamper-chain").addEventListener("click", () => {
       if (!state.events.length) return;
-      state.events[0].payload.risk_level = "minimal_risk";
-      state.events[0].payload.approval_required = false;
-      state.tampered = true;
-      renderChain(verifyChain());
-      showChainMessage(false, t("audit.tamperDone"));
+      const verification = tamperAndVerify();
+      if (verification && verification.valid) showChainMessage(false, t("audit.tamperDone"));
     });
     el("reset-chain").addEventListener("click", () => {
       state.events = [];
@@ -803,17 +800,44 @@
     });
   }
 
+  function tamperAndVerify() {
+    if (!state.events.length) return;
+    state.events[0].payload.risk_level = "minimal_risk";
+    state.events[0].payload.approval_required = false;
+    state.tampered = true;
+    const verification = verifyChain();
+    renderChain(verification);
+    showChainMessage(
+      verification.valid,
+      verification.valid
+        ? t("audit.valid", { count: verification.count, head: verification.head.slice(0, 12) })
+        : t("audit.invalid", { seq: verification.seq, detail: verification.detail })
+    );
+    return verification;
+  }
+
   function init() {
+    const params = new URLSearchParams(window.location.search);
     const storedLocale = window.localStorage ? window.localStorage.getItem("aih-demo-locale") : null;
     if (storedLocale && I18N[storedLocale]) state.locale = storedLocale;
+    const queryLocale = params.get("lang");
+    if (queryLocale && I18N[queryLocale]) state.locale = queryLocale;
     const storedTheme = window.localStorage ? window.localStorage.getItem("aih-demo-theme") : null;
     if (storedTheme === "light" || storedTheme === "dark") state.theme = storedTheme;
+    const queryTheme = params.get("theme");
+    if (queryTheme === "light" || queryTheme === "dark") state.theme = queryTheme;
+    const queryScenario = params.get("scenario");
     applyTheme();
     applyStaticLabels();
     renderScenarios();
     bindEvents();
+    if (queryScenario && SCENARIOS[queryScenario]) {
+      state.scenario = queryScenario;
+      renderScenarios();
+    }
     el("prompt").value = SCENARIOS[state.scenario].prompt;
     runScenario();
+    if (params.get("tamper") === "1") tamperAndVerify();
   }
 
   if (typeof window !== "undefined") {

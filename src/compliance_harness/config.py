@@ -53,7 +53,17 @@ class RateLimitConfig(BaseModel):
     enabled: bool = True
     requests_per_minute: int = Field(default=120, ge=1)
     burst: int = Field(default=30, ge=1)
-    backend: Literal["memory"] = "memory"
+    # 'memory' is the zero-setup single-process default. 'redis' shares one quota across replicas.
+    backend: Literal["memory", "redis"] = "memory"
+    redis_url: str = "redis://127.0.0.1:6379/0"
+    redis_key_prefix: str = "aih:ratelimit:"
+    redis_timeout_seconds: float = Field(default=2.0, gt=0.0)
+
+    @model_validator(mode="after")
+    def _validate_redis(self) -> RateLimitConfig:
+        if self.backend == "redis" and not self.redis_url.startswith(("redis://", "rediss://", "unix://")):
+            raise ValueError("rate_limit.redis_url must use redis://, rediss:// or unix://")
+        return self
 
 
 class WebhookConfig(BaseModel):

@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import os
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -38,7 +39,7 @@ def configure_logging(level: str = "INFO") -> None:
             structlog.processors.JSONRenderer(),
         ],
         wrapper_class=structlog.make_filtering_bound_logger(getattr(logging, level.upper(), logging.INFO)),
-        logger_factory=structlog.PrintLoggerFactory(),
+        logger_factory=structlog.PrintLoggerFactory(file=sys.stderr),
         cache_logger_on_first_use=True,
     )
 
@@ -93,6 +94,106 @@ class AuditVerification:
     signature_mode: str
     broken_at_seq: int | None = None
     detail: str | None = None
+
+
+_CHECKPOINT_SIGNATURE_FIELDS = (
+    "seq",
+    "head_hash",
+    "event_count",
+    "timestamp",
+    "policy_sha256",
+    "signature_mode",
+)
+
+
+def sign_checkpoint(checkpoint: Mapping[str, Any], signing_key: str) -> str:
+    """HMAC-SHA256 over the canonical checkpoint fields (signature fields excluded)."""
+    body = {key: checkpoint.get(key) for key in _CHECKPOINT_SIGNATURE_FIELDS}
+    return hmac.new(
+        signing_key.encode("utf-8"), canonical_json(body).encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+
+
+def verify_audit_checkpoint(
+    checkpoint: Mapping[str, Any],
+    *,
+    observed: Mapping[str, Any],
+    signing_key: str | None = None,
+) -> dict[str, Any]:
+    """Compare an archived checkpoint with a live chain or evidence bundle.
+
+    ``observed`` holds ``valid``, ``event_count`` and ``head_hash`` of the chain or bundle being
+    checked. The checkpoint signature is verified when a signing key is available. The result is
+    valid only when the observed chain is intact and still contains the anchored head or has
+    grown past it. Truncation and full-database replacement are reported with a clear reason.
+    """
+    result: dict[str, Any] = {
+        "valid": False,
+        "reason": None,
+        "signature": "not_present",
+        "checkpoint": {key: checkpoint.get(key) for key in (*_CHECKPOINT_SIGNATURE_FIELDS, "signature")},
+        "observed": {
+            "valid": bool(observed.get("valid")),
+            "event_count": int(observed.get("event_count", 0)),
+            "head_hash": observed.get("head_hash"),
+        },
+    }
+    for field in ("seq", "head_hash", "event_count", "timestamp", "policy_sha256"):
+        if field not in checkpoint:
+            result["reason"] = f"checkpoint is missing field: {field}"
+            return result
+    try:
+        checkpoint_seq = int(checkpoint["seq"])
+        checkpoint_events = int(checkpoint["event_count"])
+    except (TypeError, ValueError):
+        result["reason"] = "checkpoint seq and event_count must be integers"
+        return result
+    head_hash = checkpoint.get("head_hash")
+    if not isinstance(head_hash, str) or len(head_hash) != 64:
+        result["reason"] = "checkpoint head_hash must be a 64-character SHA-256 hex string"
+        return result
+    if checkpoint_seq != checkpoint_events:
+        result["reason"] = "checkpoint seq must equal event_count"
+        return result
+
+    signature = checkpoint.get("signature")
+    if isinstance(signature, str) and signature:
+        if signing_key is None:
+            result["signature"] = "not_checked"
+        else:
+            expected = sign_checkpoint(checkpoint, signing_key)
+            if hmac.compare_digest(signature, expected):
+                result["signature"] = "valid"
+            else:
+                result["signature"] = "invalid"
+                result["reason"] = "checkpoint signature mismatch"
+                return result
+    elif signature is not None and signature != "":
+        result["reason"] = "checkpoint signature is malformed"
+        result["signature"] = "invalid"
+        return result
+    if checkpoint.get("signature_mode") == "hmac-sha256" and not signature:
+        result["reason"] = "checkpoint is marked signed but has no signature"
+        result["signature"] = "invalid"
+        return result
+
+    if not observed.get("valid"):
+        result["reason"] = "observed audit chain is invalid"
+        return result
+    observed_events = int(observed.get("event_count", 0))
+    observed_head = observed.get("head_hash")
+    if observed_events < checkpoint_events:
+        result["reason"] = (
+            f"truncated or replaced audit log: observed {observed_events} events, "
+            f"checkpoint anchors {checkpoint_events}"
+        )
+        return result
+    if observed_events == checkpoint_events and observed_head != head_hash:
+        result["reason"] = "audit head mismatch: database was replaced or rewritten at the same length"
+        return result
+    result["valid"] = True
+    result["reason"] = "ok"
+    return result
 
 
 class AuditLog:
@@ -237,6 +338,23 @@ class AuditLog:
             head_hash=head_hash,
             signature_mode=self.signature_mode,
         )
+
+    async def checkpoint(self, *, policy_sha256: str | None = None) -> dict[str, Any]:
+        """Build a signed audit checkpoint that anchors the chain head outside the database."""
+        verification = await self.verify()
+        checkpoint: dict[str, Any] = {
+            "seq": verification.event_count,
+            "head_hash": verification.head_hash,
+            "event_count": verification.event_count,
+            "timestamp": datetime.now(UTC).isoformat(),
+            "policy_sha256": policy_sha256 or "",
+            "signature_mode": self.signature_mode,
+            "signature_algorithm": "hmac-sha256" if self._signing_key else None,
+            "signature": None,
+        }
+        if self._signing_key:
+            checkpoint["signature"] = sign_checkpoint(checkpoint, self._signing_key)
+        return checkpoint
 
     async def export(
         self,

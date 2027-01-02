@@ -1,8 +1,8 @@
 """Enterprise AI Compliance Harness: runtime enforcement and evidence layer for the EU AI Act."""
 
 from compliance_harness.config import PolicyConfig
-from compliance_harness.sdk import ComplianceGateway, GatewayError
+from compliance_harness.sdk import AsyncComplianceGateway, ComplianceGateway, GatewayError
 
-__version__ = "1.3.0"
+__version__ = "2.0.0"
 
-__all__ = ["ComplianceGateway", "GatewayError", "PolicyConfig", "__version__"]
+__all__ = ["AsyncComplianceGateway", "ComplianceGateway", "GatewayError", "PolicyConfig", "__version__"]

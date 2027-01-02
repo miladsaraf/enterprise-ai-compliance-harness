@@ -6,9 +6,27 @@ Documentation for the self-hosted EU AI Act and GDPR runtime enforcement gateway
 
 **Try it live in your browser:** [Interactive Compliance Demo](https://miladsaraf.github.io/enterprise-ai-compliance-harness/playground/) — deterministic Art. 5 / Annex III / Art. 50 classification, PII redaction and restore diff, and a SHA-256 audit chain with a tamper button. No install, no server and no API key.
 
-![Executive Scorecard light](assets/console-overview-light.png)
+## Visual Tour
 
-*Executive Scorecard in `/console/`, captured from `ai-harness demo` with headless Google Chrome (light theme). Dark theme: [console-overview-dark.png](assets/console-overview-dark.png).*
+All screenshots were captured from a live `ai-harness demo` server and the static playground with Chromium at 2x device scale. `cli-demo.svg` shows verbatim output from real `ai-harness` commands.
+
+| Executive Scorecard (light) | Executive Scorecard (dark) |
+| --- | --- |
+| ![Executive Scorecard light](assets/console-overview-light.png) | ![Executive Scorecard dark](assets/console-overview-dark.png) |
+
+| Policy Simulator | Approval Queue |
+| --- | --- |
+| ![Policy Simulator](assets/console-simulator.png) | ![Approval queue with ticket drawer](assets/console-approvals.png) |
+
+| Audit & Evidence (verified chain + checkpoint) | Mobile view (390x844) |
+| --- | --- |
+| ![Audit and Evidence](assets/console-audit.png) | ![Mobile console](assets/console-mobile.png) |
+
+| Interactive Playground (valid chain) | Interactive Playground (tampered chain caught) |
+| --- | --- |
+| ![Playground valid chain](assets/playground-valid.png) | ![Playground tampered chain](assets/playground-tampered.png) |
+
+![CLI verification demo](assets/cli-demo.svg)
 
 Start with zero keys and zero network calls:
 

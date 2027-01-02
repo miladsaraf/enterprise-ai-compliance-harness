@@ -26,6 +26,7 @@ from compliance_harness.api.routes import policy as policy_routes
 from compliance_harness.api.routes import register as register_routes
 from compliance_harness.api.routes import reports as reports_routes
 from compliance_harness.api.routes import tools as tools_routes
+from compliance_harness.api.routes import webhooks as webhooks_routes
 from compliance_harness.config import PolicyConfig
 from compliance_harness.core.classifier import RiskClassifier
 from compliance_harness.core.exceptions import (
@@ -44,7 +45,7 @@ from compliance_harness.services.pii_shield import PIIShieldService
 from compliance_harness.services.policy_bundle import TenantPolicyRegistry
 from compliance_harness.services.policy_simulator import PolicySimulator
 from compliance_harness.services.router import ComplianceRouter, UpstreamClient
-from compliance_harness.services.security import ApiKeyService, Principal, TokenBucketRateLimiter
+from compliance_harness.services.security import ApiKeyService, Principal, RateLimiter, build_rate_limiter
 from compliance_harness.services.tools import ToolGovernanceService
 from compliance_harness.services.webhooks import WebhookDispatcher
 from compliance_harness.telemetry.audit import AuditLog, configure_logging, setup_tracing
@@ -124,7 +125,7 @@ class AppContainer:
     tools: ToolGovernanceService
     policies: TenantPolicyRegistry
     api_keys: ApiKeyService
-    rate_limiter: TokenBucketRateLimiter
+    rate_limiter: RateLimiter
     metrics: HarnessMetrics
     simulator: PolicySimulator
     webhooks: WebhookDispatcher
@@ -140,6 +141,7 @@ def build_container(
     *,
     upstream_transport: httpx.AsyncBaseTransport | None = None,
     webhook_transport: httpx.AsyncBaseTransport | None = None,
+    rate_limiter: RateLimiter | None = None,
 ) -> AppContainer:
     translator = Translator(default_locale=settings.default_locale, supported_locales=settings.supported_locales)
     plugins = load_entry_point_plugins()
@@ -154,7 +156,12 @@ def build_container(
     adapters = build_adapters(settings)
     pii = PIIShieldService(adapters.pii)
     database = Database(settings.service.database_url)
-    webhooks = WebhookDispatcher(settings.webhooks, transport=webhook_transport)
+    webhooks = WebhookDispatcher(
+        settings.webhooks,
+        transport=webhook_transport,
+        session_factory=database.session_factory,
+        metrics=metrics,
+    )
     audit = AuditLog(
         database.session_factory,
         signing_key=settings.audit.signing_key,
@@ -202,10 +209,7 @@ def build_container(
         metrics=metrics,
     )
     api_keys = ApiKeyService(database.session_factory)
-    rate_limiter = TokenBucketRateLimiter(
-        requests_per_minute=settings.rate_limit.requests_per_minute,
-        burst=settings.rate_limit.burst,
-    )
+    resolved_rate_limiter = rate_limiter or build_rate_limiter(settings.rate_limit)
     simulator = PolicySimulator(
         policies=policies,
         adapters=adapters,
@@ -230,7 +234,7 @@ def build_container(
         tools=tools,
         policies=policies,
         api_keys=api_keys,
-        rate_limiter=rate_limiter,
+        rate_limiter=resolved_rate_limiter,
         metrics=metrics,
         simulator=simulator,
         webhooks=webhooks,
@@ -361,12 +365,14 @@ def create_app(
     upstream_transport: httpx.AsyncBaseTransport | None = None,
     webhook_transport: httpx.AsyncBaseTransport | None = None,
     config_path: str | Path | None = None,
+    rate_limiter: RateLimiter | None = None,
 ) -> FastAPI:
     resolved_settings = settings or PolicyConfig.load(config_path)
     container = build_container(
         resolved_settings,
         upstream_transport=upstream_transport,
         webhook_transport=webhook_transport,
+        rate_limiter=rate_limiter,
     )
 
     @asynccontextmanager
@@ -392,7 +398,8 @@ def create_app(
             {"name": "gateway", "description": "OpenAI-compatible chat completions (JSON or SSE) through the compliance pipeline."},
             {"name": "auth", "description": "Caller identity (tenant and role) for the active API key."},
             {"name": "policy", "description": "Policy-as-code validation and dry-run simulation."},
-            {"name": "audit", "description": "Audit log verification."},
+            {"name": "audit", "description": "Audit log verification and signed chain-head checkpoints."},
+            {"name": "webhooks", "description": "Persistent alert webhook delivery log and retry status."},
             {"name": "register", "description": "Purpose register (Art. 49 / Art. 6(3))."},
             {"name": "health", "description": "Service status, policy hash and adapter matrix."},
             {"name": "approvals", "description": "Persistent, tenant-scoped human-in-the-loop approval queue (Art. 14)."},
@@ -477,6 +484,7 @@ def create_app(
     app.include_router(approvals_routes.router)
     app.include_router(tools_routes.router)
     app.include_router(reports_routes.router)
+    app.include_router(webhooks_routes.router)
     app.include_router(metrics_routes.router)
 
     console_dir = Path(__file__).resolve().parent / "console"

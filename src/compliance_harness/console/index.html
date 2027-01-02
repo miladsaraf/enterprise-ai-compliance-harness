@@ -233,6 +233,13 @@
           </div>
         </article>
         <article class="card">
+          <h2 data-i18n="reports.checkpointTitle">Audit checkpoint</h2>
+          <p class="muted" data-i18n="reports.checkpointHint">Signed chain head to archive outside the database. Later checks detect truncation or full replacement.</p>
+          <div class="link-row">
+            <button type="button" class="button ghost" data-download="/api/v1/audit/checkpoint" data-filename="audit-checkpoint.json" data-i18n="reports.checkpointDownload">Checkpoint JSON</button>
+          </div>
+        </article>
+        <article class="card">
           <h2 data-i18n="reports.exportTitle">Audit trail export</h2>
           <p class="muted" data-i18n="reports.exportHint">Hash-only slice with verification status.</p>
           <div class="link-row">

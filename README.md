@@ -93,17 +93,27 @@ More detail: [docs/architecture.md](docs/architecture.md). Full documentation si
 
 ---
 
-## Console preview
+## Visual tour
 
-All screenshots below were captured from `ai-harness demo` with headless Google Chrome at 2x device scale (no mockups, no edits except cropping by viewport).
+All screenshots below were captured from a live `ai-harness demo` server and the static playground with Chromium at 2x device scale (no mockups, no fabricated data). The terminal snapshot `cli-demo.svg` contains verbatim output from real `ai-harness` command runs.
 
 | Executive Scorecard (light) | Executive Scorecard (dark) |
 | --- | --- |
 | ![Executive Scorecard light](docs/assets/console-overview-light.png) | ![Executive Scorecard dark](docs/assets/console-overview-dark.png) |
 
-| Policy Simulator | Audit & Evidence |
+| Policy Simulator | Approval Queue |
 | --- | --- |
-| ![Policy Simulator](docs/assets/console-simulator.png) | ![Audit and Evidence](docs/assets/console-audit.png) |
+| ![Policy Simulator](docs/assets/console-simulator.png) | ![Approval queue with ticket drawer](docs/assets/console-approvals.png) |
+
+| Audit & Evidence (verified chain + checkpoint) | Mobile view (390x844) |
+| --- | --- |
+| ![Audit and Evidence](docs/assets/console-audit.png) | ![Mobile console](docs/assets/console-mobile.png) |
+
+| Interactive Playground (valid chain) | Interactive Playground (tampered chain caught) |
+| --- | --- |
+| ![Playground valid chain](docs/assets/playground-valid.png) | ![Playground tampered chain](docs/assets/playground-tampered.png) |
+
+![CLI verification demo](docs/assets/cli-demo.svg)
 
 Architecture diagram: [docs/assets/architecture.svg](docs/assets/architecture.svg). Social preview: [docs/assets/social-preview.svg](docs/assets/social-preview.svg).
 
@@ -111,12 +121,18 @@ Full documentation site: <https://miladsaraf.github.io/enterprise-ai-compliance-
 
 ---
 
-## What is in v1.3.0
+## What is in v2.0.0
+
+**New in v2.0.0:** shared Redis rate-limit backend for multi-replica deployments, signed audit checkpoints with external anchoring, persistent webhook delivery log and retry queue, full sync + async + streaming Python SDK, PostgreSQL 16 and Playwright Chromium smoke jobs in CI, and the complete visual asset pack.
 
 | Area | Capability |
 | --- | --- |
+| Multi-replica | `rate_limit.backend: memory \| redis` with `rate_limit.redis_url`: the Redis token bucket runs as one atomic Lua script using Redis `TIME`, so every replica shares one tenant quota (`pip install "enterprise-ai-compliance-harness[redis]"`) |
+| Audit anchoring | Signed audit checkpoints (`GET /api/v1/audit/checkpoint`, `ai-harness audit checkpoint --out`, `ai-harness audit verify-checkpoint` against the live DB or `--bundle`) detect truncation and full database replacement; recommended anchoring cadence in `docs/runbook.md` |
+| Webhooks | Optional HMAC-SHA256-signed alert webhooks for `art5.blocked`, `hitl.pending` and `audit.tamper_detected` with a persistent `webhook_deliveries` log (Alembic revision `0002_webhook_deliveries`), `GET /api/v1/webhooks/deliveries`, `ai-harness webhooks list \| retry-failed` and `aih_webhook_deliveries_total` metrics |
+| SDK | `ComplianceGateway` (sync) and `AsyncComplianceGateway` (async) with `chat`, `chat_stream` typed SSE iterator, `simulate_policy`, approvals (`list_approvals`, `get_approval`, `approve`, `reject`), `evaluate_tool`, `verify_audit`, `audit_checkpoint`, `purposes`, `health`, inventory, RoPA and evidence bundle download |
 | Adoption | `ai-harness demo` zero-key offline demo, five industry policy packs in `policies/`, framework examples in `examples/`, built-in MCP server (`ai-harness mcp-serve`) with `classify_eu_ai_act`, `simulate_policy` and `verify_audit_chain` |
-| Enterprise trust | Optional HMAC-SHA256-signed alert webhooks for `art5.blocked`, `hitl.pending` and `audit.tamper_detected`; GDPR Art. 30 RoPA (`GET /api/v1/reports/ropa`, `ai-harness report ropa`, `ropa_article30.json` in the evidence pack); keyless Cosign-signed GHCR image |
+| Enterprise trust | GDPR Art. 30 RoPA (`GET /api/v1/reports/ropa`, `ai-harness report ropa`, `ropa_article30.json` in the evidence pack); keyless Cosign-signed GHCR image |
 | Gateway | `POST /api/v1/chat/completions` (OpenAI-compatible, localized `compliance` block and headers), real `stream: true` SSE with pre-stream gates and placeholder-safe PII restoration |
 | Security | Hashed API keys (`ai-harness keys create/list/revoke`), constant-time digest checks, roles `admin`/`reviewer`/`auditor`/`client`, `auth.mode: disabled \| required`, tenant isolation on audit, approvals, tools and reports, token-bucket rate limiting, security headers; presented invalid or revoked keys are rejected even when auth mode is disabled |
 | Policy as code | Versioned `PolicyBundle` YAML, Pydantic validation, regex/keyword hooks, tool rules, tenant overrides, Art. 6(3) exception records; `policy validate \| diff \| hash`; dry-run `POST /api/v1/policy/simulate` |
@@ -125,15 +141,15 @@ Full documentation site: <https://miladsaraf.github.io/enterprise-ai-compliance-
 | RAG gate | Grounding, citation and prompt-injection checks (`rag-grounding-gate`) |
 | Tool governance | `POST /api/v1/tools/evaluate` returns `ALLOW`, `BLOCK` or `REQUIRE_APPROVAL`; arguments redacted before storage |
 | Evidence | Signed compliance evidence pack (`GET /api/v1/reports/bundle`, `ai-harness report bundle/verify-bundle`): manifest, Annex IV draft, Art. 49 register, audit chain + proof, CBOM, FRIA checklist, disclaimer; bundle verification rejects unlisted files, duplicate entries, oversized archives and path traversal |
-| Audit | Concurrency-safe SHA-256 hash chain with optional HMAC signatures, tenant scoping, verification endpoint and CLI; mid-stream client aborts append a `stream_aborted` event and keep the chain valid |
+| Audit | Concurrency-safe SHA-256 hash chain with optional HMAC signatures, tenant scoping, verification endpoint and CLI, and signed checkpoints for external chain-head anchoring; mid-stream client aborts append a `stream_aborted` event and keep the chain valid |
 | Console | Zero-build European Web Console at `/console`: **Executive Scorecard** landing tab with inline SVG charts (risk-tier bars, Art. 14 approval donut, RAG verdicts, Art. 5 / PII / audit KPIs), live audit-chain badge, quick actions (sample scenario, verify chain, evidence bundle, GDPR Art. 30 RoPA), 5-adapter health matrix, sign-in, role/tenant badge, Policy Simulator with one-click **sample scenarios**, approval filters/drawer/decisions, Audit & Evidence tab, **DE/EN/FR/IT/ES**, light/dark |
 | Playground | Zero-server [Interactive Compliance Demo](https://miladsaraf.github.io/enterprise-ai-compliance-harness/playground/) and self-contained `hf_space/` Gradio Space (zero LLM, zero API key): deterministic EU AI Act classifier with European sample scenarios, live PII redaction/restore diff, policy simulation and a hash-chain demo with a working tamper button |
 | Ecosystem | Exported contract in [`docs/openapi.json`](docs/openapi.json) with drift test, dependency-free TypeScript client in [`clients/typescript/`](clients/typescript/README.md), **Rule Plugin SDK** (`compliance_harness.plugins`) with protocol, registry, entry-point discovery and safe fallback; YAML policies stay unchanged |
-| Visuals | Real headless-Chrome screenshots captured from `ai-harness demo` in `docs/assets/` (executive scorecard light and dark, policy simulator, audit & evidence), architecture diagram and 1280×640 social preview |
+| Visuals | Complete asset pack in `docs/assets/`: live Chromium screenshots of the console (overview light/dark, mobile, simulator, approvals, audit), playground valid/tampered states, verbatim CLI terminal snapshot `cli-demo.svg`, architecture diagram and 1280×640 social preview |
 | Observability | Prometheus `/metrics` (no prompts, PII or tenant IDs in labels), OpenTelemetry traces, structured JSON logs |
 | Persistence | SQLite (zero-setup) or PostgreSQL 16 via async SQLAlchemy + Alembic migrations |
 | Deployment | Multi-stage Dockerfile, Compose stack (Postgres + OTel + Jaeger), Helm chart with non-root read-only container, probes, HPA, PDB, Ingress, Secret refs |
-| Supply chain | CI (lint, types, tests, YAML/policy/Helm validation); release workflow on `v*` tags (sdist/wheel, SPDX SBOM, GHCR image with provenance); docs workflow builds MkDocs strictly and deploys GitHub Pages |
+| Supply chain | CI (lint, types, tests, PostgreSQL 16 migration/integration job, Playwright Chromium browser smoke job, YAML/policy/Helm validation); release workflow on `v*` tags (sdist/wheel, SPDX SBOM, keyless Cosign-signed GHCR image with provenance); docs workflow builds MkDocs strictly and deploys GitHub Pages |
 | Documentation | English, German, French, Italian and Spanish READMEs, MkDocs Material site, `llms.txt` index, `CITATION.cff`, contributor templates and Dependabot |
 
 ---
@@ -171,7 +187,7 @@ Validate and run any pack with `ai-harness policy validate policies/banking-eu.y
 Release images are signed keyless with Sigstore Cosign in GitHub Actions. Verify a release tag:
 
 ```bash
-cosign verify ghcr.io/miladsaraf/enterprise-ai-compliance-harness:v1.3.0 \
+cosign verify ghcr.io/miladsaraf/enterprise-ai-compliance-harness:v2.0.0 \
   --certificate-identity-regexp '^https://github\.com/miladsaraf/enterprise-ai-compliance-harness/\.github/workflows/release\.yml@refs/tags/v.*$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -192,8 +208,8 @@ cosign verify ghcr.io/miladsaraf/enterprise-ai-compliance-harness:v1.3.0 \
 - **Overview and purposes:** health, adapter state, policy version, Art. 49 register.
 - **Policy Simulator:** load a sample scenario in one click, then run prompts against the deterministic classifier, PII preview and Art. 14/50 decisions without calling an upstream model.
 - **Approvals:** filter by status and risk tier, open a detail drawer, approve or reject with reviewer rationale.
-- **Audit & Evidence:** verify the audit chain, refresh a live `/metrics` snapshot and download the signed evidence pack ZIP.
-- **Languages and theme:** DE/EN/FR with automated translation-key parity tests, light and dark mode.
+- **Audit & Evidence:** verify the audit chain, refresh a live `/metrics` snapshot, download an audit checkpoint and the signed evidence pack ZIP.
+- **Languages and theme:** DE/EN/FR/IT/ES with automated translation-key parity tests, light and dark mode; deep links `?lang=&theme=&tab=&sample=&verify=&ticket=` open a specific view or approval ticket directly.
 
 ---
 
@@ -240,8 +256,8 @@ Other languages: [Deutsch](README.de.md) · [Français](README.fr.md) · [Italia
 | PII detection | Depends on `llm-pii-shield`; may miss context-dependent or novel identifiers and can over-redact; test on representative data |
 | PII restoration | Restores placeholders in responses; if an application removes artifacts or uses unsupported custom formats, test restoration end to end |
 | Streaming | Compliance gate decisions occur before streaming; RAG checks in streaming mode operate on the assembled response path as configured |
-| Rate limiting | Default in-memory token bucket is per process; use a shared backend (for example Redis, via the limiter interface) for multi-replica quotas |
-| Audit chain | Hash chaining detects row changes within a database; it does not prevent an administrator from deleting or replacing the whole database. Anchor exported chain heads or evidence packs externally |
+| Rate limiting | The default in-memory token bucket is per process. Use `rate_limit.backend: redis` with the optional `redis` extra for shared multi-replica quotas; a Redis outage is not masked by a local fallback |
+| Audit chain | Hash chaining detects row changes within a database; it does not prevent an administrator from deleting or replacing the whole database. Export signed checkpoints and anchor them outside the database host (Object Lock / WORM / protected git), and verify with `ai-harness audit verify-checkpoint` |
 | Signing key | HMAC signatures protect manifest and event integrity only if `AIH_AUDIT_SIGNING_KEY` is kept secret and rotated carefully; rotating it affects verification of older packs |
 | CBOM | Real CycloneDX output requires `pqc-cbom-scan`; without it the pack contains an explicit unavailability note, not a scan result |
 | Tenants | Isolation is enforced in API queries and audit scoping; a shared database administrator can still access all rows — separate databases or schemas where required |
@@ -249,7 +265,7 @@ Other languages: [Deutsch](README.de.md) · [Français](README.fr.md) · [Italia
 | Web Console | Requires JavaScript; served same-origin without external assets; intended as an operator console, not a multi-user identity provider (API keys only) |
 | Playground | `hf_space/` is validated by unit tests on its handlers; the hosted Space UI itself is not deployed or visually checked from this repository |
 | Demo mode | `ai-harness demo` uses an in-process deterministic mock upstream and SQLite; it is for local evaluation, not production traffic |
-| Webhooks | Delivery is asynchronous and best effort with bounded retries and no dead-letter queue; payloads contain event metadata only, never prompts or PII |
+| Webhooks | Delivery is asynchronous with bounded retries; failed deliveries are persisted as `dead_letter` rows and re-sent only by an explicit `ai-harness webhooks retry-failed` run. Payloads contain event metadata only, never prompts or PII |
 | MCP server | `ai-harness mcp-serve` uses stdio JSON-RPC 2.0 and exposes read/simulate tools only; it does not call a model or change audit state |
 | Benchmarks | In-process ASGI numbers measure framework and pipeline overhead with a deterministic mock upstream; they exclude real model and network latency |
 

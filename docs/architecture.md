@@ -31,7 +31,7 @@ Key properties:
 - **Deterministic controls first.** Classification, PII handling, tool decisions and transparency rules run before any model call. A prohibited prompt never reaches the upstream model.
 - **Streaming is gated before bytes flow.** For `stream: true`, Art. 5, Art. 14 and RAG pre-checks happen before the `StreamingResponse` is created. The completed audit record is appended when the stream ends, errors or is aborted.
 - **Tenant isolation.** Every audit event, approval ticket, API key and report query is scoped by `tenant_id` resolved from the API key (or the implicit `default` tenant when auth is disabled).
-- **Evidence is verifiable.** Audit records form a per-database hash chain (`seq`, `prev_hash`, `event_hash`). An evidence pack bundles the chain, verification proof, checksums and an optional HMAC-SHA256 signature over the manifest.
+- **Evidence is verifiable and externally anchorable.** Audit records form a per-database hash chain (`seq`, `prev_hash`, `event_hash`). Signed checkpoints (`GET /api/v1/audit/checkpoint`) anchor the chain head outside the database so truncation or full replacement is detectable. An evidence pack bundles the chain, verification proof, checksums and an optional HMAC-SHA256 signature over the manifest.
 
 ## Components
 
@@ -57,7 +57,7 @@ flowchart LR
         EVID["EvidenceService"]
         POL["PolicyBundle + Simulator"]
         KEYS["ApiKeyService"]
-        RL["TokenBucketRateLimiter"]
+        RL["TokenBucket / Redis rate limiter"]
     end
     subgraph Adapters
         A1["llm-pii-shield"]
@@ -68,6 +68,7 @@ flowchart LR
     end
     subgraph Infra
         DB[("SQLite or PostgreSQL 16<br/>SQLAlchemy async + Alembic")]
+        REDIS[("Optional Redis<br/>shared rate-limit store")]
         MET["Prometheus metrics"]
         OTEL["OpenTelemetry traces"]
         LOG["Structured JSON logs"]
@@ -75,6 +76,7 @@ flowchart LR
     API --> Services
     Services --> Adapters
     Services --> DB
+    RL --> REDIS
     ROUTER --> MET
     GW --> OTEL
     ROUTER --> LOG
@@ -86,6 +88,7 @@ flowchart LR
 | --- | --- | --- |
 | `audit_events` | Hash-chained compliance decisions (`seq`, `event_type`, `tenant_id`, `payload`, `event_hash`) | yes |
 | `approval_tickets` | Human approval queue with status, reviewer, rationale, timestamps | yes |
+| `webhook_deliveries` | Persisted alert webhook attempts and retry queue (`event`, `url`, `status` pending/delivered/dead_letter, `attempts`, `last_status_code`, metadata-only `payload`) | yes |
 | `api_keys` | SHA-256 hashed API keys with role, tenant, prefix and revocation | yes |
 | `purposes` | Art. 49 / Art. 6(3) purpose register entries | no (policy-backed, read-only API) |
 

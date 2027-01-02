@@ -21,7 +21,7 @@
   <g transform="translate(72 68)">
     <rect width="44" height="44" rx="10" fill="url(#accent)"/>
     <text x="22" y="31" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="28" font-weight="700" fill="#101b2d">§</text>
-    <text x="60" y="20" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="2.2" fill="#9db9d8">EU AI ACT · GDPR · RUNTIME EVIDENCE</text>
+    <text x="60" y="20" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="2.2" fill="#9db9d8">EU AI ACT · GDPR · RUNTIME EVIDENCE · v2.0.0</text>
     <text x="60" y="39" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13" fill="#a8bdd6">Self-hosted compliance gateway for OpenAI-compatible models</text>
   </g>
 
@@ -85,7 +85,7 @@
   </g>
 
   <g transform="translate(72 574)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#8fa9c6">
-    <text>Self-hosted · MIT License · Python 3.12+ · PyPI · Helm · OpenTelemetry · Prometheus</text>
-    <text x="1016" text-anchor="end" fill="#b9cbe0">github.com/miladsaraf/enterprise-ai-compliance-harness</text>
+    <text>Self-hosted · MIT License · v2.0.0 · Python 3.12+ · PyPI · Helm</text>
+    <text x="1200" text-anchor="end" fill="#b9cbe0">github.com/miladsaraf/enterprise-ai-compliance-harness</text>
   </g>
 </svg>

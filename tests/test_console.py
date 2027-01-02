@@ -149,6 +149,7 @@ def test_console_v1_3_executive_scorecard() -> None:
     ):
         assert f'id="{element_id}"' in html, f"missing element {element_id}"
     assert 'data-download="/api/v1/reports/ropa"' in html
+    assert 'data-download="/api/v1/audit/checkpoint"' in html
     for endpoint in ("/api/v1/health", "/api/v1/audit/verify", "/api/v1/approvals", "/metrics", "/api/v1/reports/inventory"):
         assert endpoint in js, f"scorecard does not use {endpoint}"
     assert "barChartSvg" in js

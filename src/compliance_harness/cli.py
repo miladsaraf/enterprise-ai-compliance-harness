@@ -31,7 +31,13 @@ from compliance_harness.services.reports import (
     render_inventory_markdown,
 )
 from compliance_harness.services.security import ROLES, ApiKeyService
-from compliance_harness.telemetry.audit import AuditLog, AuditVerification
+from compliance_harness.services.webhooks import WebhookDispatcher, list_webhook_deliveries
+from compliance_harness.telemetry.audit import (
+    AuditLog,
+    AuditVerification,
+    configure_logging,
+    verify_audit_checkpoint,
+)
 
 app = typer.Typer(
     name="ai-harness",
@@ -47,6 +53,8 @@ keys_app = typer.Typer(help="API key management (hashed keys, RBAC roles, tenant
 app.add_typer(keys_app, name="keys")
 policy_app = typer.Typer(help="Policy-as-code validation, hashing and diffing.", no_args_is_help=True)
 app.add_typer(policy_app, name="policy")
+webhooks_app = typer.Typer(help="Alert webhook delivery log and retry queue.", no_args_is_help=True)
+app.add_typer(webhooks_app, name="webhooks")
 
 
 @app.callback()
@@ -57,6 +65,7 @@ def root(
         typer.Option("--config", "-c", envvar="AIH_CONFIG", help="Path to config.yaml (default: ./config.yaml)."),
     ] = None,
 ) -> None:
+    configure_logging(os.environ.get("AIH_LOG_LEVEL", "WARNING"))
     ctx.obj = {"config_path": str(config) if config else None}
 
 
@@ -310,6 +319,213 @@ def audit_verify(
         )
     if not verification.valid:
         raise typer.Exit(code=1)
+
+
+async def _audit_checkpoint(settings: PolicyConfig) -> dict[str, Any]:
+    database = Database(settings.service.database_url)
+    await database.init()
+    try:
+        audit_log = AuditLog(database.session_factory, signing_key=settings.audit.signing_key, enabled=True)
+        return await audit_log.checkpoint(policy_sha256=settings.policy_hash)
+    finally:
+        await database.dispose()
+
+
+@audit_app.command("checkpoint")
+def audit_checkpoint_command(
+    ctx: typer.Context,
+    out: Annotated[Path | None, typer.Option("--out", "--output", "-o", help="Write the checkpoint JSON to this file.")] = None,
+) -> None:
+    """Export a signed audit checkpoint (seq, head hash, event count, policy hash) to anchor externally."""
+    settings = _load_settings(ctx)
+    checkpoint = asyncio.run(_audit_checkpoint(settings))
+    rendered = json.dumps(checkpoint, indent=2, ensure_ascii=False)
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(rendered + "\n", encoding="utf-8")
+        typer.echo(f"wrote {out}")
+    else:
+        typer.echo(rendered)
+    mode = checkpoint.get("signature_algorithm") or "unsigned"
+    typer.echo(
+        f"checkpoint: seq={checkpoint['seq']} events={checkpoint['event_count']} "
+        f"head={str(checkpoint['head_hash'])[:16]}… signature={mode}"
+    )
+
+
+async def _verify_checkpoint_live(settings: PolicyConfig) -> dict[str, Any]:
+    database = Database(settings.service.database_url)
+    await database.init()
+    try:
+        audit_log = AuditLog(database.session_factory, signing_key=settings.audit.signing_key, enabled=True)
+        verification = await audit_log.verify()
+        return {
+            "valid": verification.valid,
+            "event_count": verification.event_count,
+            "head_hash": verification.head_hash,
+        }
+    finally:
+        await database.dispose()
+
+
+def _verify_checkpoint_bundle(path: Path) -> dict[str, Any]:
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(path) as archive:
+            manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
+    except (OSError, zipfile.BadZipFile, KeyError, ValueError) as exc:
+        typer.echo(f"error: cannot read bundle manifest: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    audit = manifest.get("audit") if isinstance(manifest, dict) else None
+    if not isinstance(audit, dict):
+        typer.echo("error: bundle manifest has no audit section", err=True)
+        raise typer.Exit(code=1)
+    return {
+        "valid": bool(audit.get("valid")),
+        "event_count": int(audit.get("event_count", 0)),
+        "head_hash": audit.get("head_hash"),
+    }
+
+
+@audit_app.command("verify-checkpoint")
+def audit_verify_checkpoint(
+    ctx: typer.Context,
+    checkpoint_path: Annotated[Path, typer.Argument(help="Path to an archived audit checkpoint JSON.")],
+    bundle: Annotated[
+        Path | None,
+        typer.Option("--bundle", help="Compare against a compliance evidence pack ZIP instead of the live database."),
+    ] = None,
+    json_output: Annotated[bool, typer.Option("--json", help="Emit JSON.")] = False,
+) -> None:
+    """Compare an external checkpoint with the live audit database or an evidence bundle."""
+    settings = _load_settings(ctx)
+    if not checkpoint_path.is_file():
+        typer.echo(f"error: checkpoint not found: {checkpoint_path}", err=True)
+        raise typer.Exit(code=1)
+    try:
+        checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        typer.echo(f"error: checkpoint is not valid JSON: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    if not isinstance(checkpoint, dict):
+        typer.echo("error: checkpoint must be a JSON object", err=True)
+        raise typer.Exit(code=1)
+    if bundle is not None:
+        if not bundle.is_file():
+            typer.echo(f"error: bundle not found: {bundle}", err=True)
+            raise typer.Exit(code=1)
+        observed = _verify_checkpoint_bundle(bundle)
+    else:
+        observed = asyncio.run(_verify_checkpoint_live(settings))
+    result = verify_audit_checkpoint(
+        checkpoint, observed=observed, signing_key=settings.audit.signing_key
+    )
+    if json_output:
+        typer.echo(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        typer.echo(f"checkpoint: {'valid' if result['valid'] else 'invalid'}")
+        typer.echo(f"reason: {result['reason']}")
+        typer.echo(f"signature: {result['signature']}")
+        typer.echo(
+            f"anchored: seq={result['checkpoint']['seq']} events={result['checkpoint']['event_count']} "
+            f"head={result['checkpoint']['head_hash']}"
+        )
+        typer.echo(
+            f"observed: events={result['observed']['event_count']} head={result['observed']['head_hash']} "
+            f"chain_valid={result['observed']['valid']}"
+        )
+    if not result["valid"]:
+        raise typer.Exit(code=1)
+
+
+async def _list_webhook_deliveries(
+    settings: PolicyConfig, tenant: str | None, status: str | None, limit: int
+) -> list[dict[str, Any]]:
+    database = Database(settings.service.database_url)
+    await database.init()
+    try:
+        rows, _total = await list_webhook_deliveries(
+            database.session_factory, tenant_id=tenant, status=status, limit=limit, offset=0
+        )
+        return [
+            {
+                "id": row.id,
+                "tenant": row.tenant_id,
+                "event": row.event,
+                "url": row.url,
+                "status": row.status,
+                "attempts": row.attempts,
+                "last_status_code": row.last_status_code,
+                "last_error": row.last_error,
+                "created_at": row.created_at.isoformat(),
+                "last_attempt_at": row.last_attempt_at.isoformat() if row.last_attempt_at else None,
+                "payload": row.payload,
+            }
+            for row in rows
+        ]
+    finally:
+        await database.dispose()
+
+
+@webhooks_app.command("list")
+def webhooks_list(
+    ctx: typer.Context,
+    tenant: Annotated[str | None, typer.Option("--tenant", help="Filter by tenant id.")] = None,
+    status: Annotated[str | None, typer.Option("--status", help="Filter: pending, delivered or dead_letter.")] = None,
+    limit: Annotated[int, typer.Option("--limit", min=1, max=500, help="Maximum rows.")] = 50,
+    json_output: Annotated[bool, typer.Option("--json", help="Emit JSON.")] = False,
+) -> None:
+    """List persisted alert webhook deliveries (metadata-only payloads)."""
+    settings = _load_settings(ctx)
+    rows = asyncio.run(_list_webhook_deliveries(settings, tenant, status, limit))
+    if json_output:
+        typer.echo(json.dumps(rows, indent=2, ensure_ascii=False))
+        return
+    if not rows:
+        typer.echo("no webhook deliveries")
+        return
+    for row in rows:
+        typer.echo(
+            f"{row['id']} | tenant={row['tenant']} | event={row['event']} | status={row['status']} | "
+            f"attempts={row['attempts']} | http={row['last_status_code'] or '-'} | url={row['url']}"
+        )
+
+
+async def _retry_webhooks(settings: PolicyConfig, tenant: str | None, limit: int) -> dict[str, int]:
+    database = Database(settings.service.database_url)
+    await database.init()
+    try:
+        dispatcher = WebhookDispatcher(
+            settings.webhooks,
+            session_factory=database.session_factory,
+            secret=settings.webhooks.signing_key,
+        )
+        try:
+            return await dispatcher.retry_failed(tenant_id=tenant, limit=limit)
+        finally:
+            await dispatcher.aclose()
+    finally:
+        await database.dispose()
+
+
+@webhooks_app.command("retry-failed")
+def webhooks_retry_failed(
+    ctx: typer.Context,
+    tenant: Annotated[str | None, typer.Option("--tenant", help="Only retry deliveries for this tenant.")] = None,
+    limit: Annotated[int, typer.Option("--limit", min=1, max=500, help="Maximum rows to retry.")] = 100,
+    json_output: Annotated[bool, typer.Option("--json", help="Emit JSON.")] = False,
+) -> None:
+    """Re-deliver dead-letter webhook rows with fresh signatures and bounded retries."""
+    settings = _load_settings(ctx)
+    summary = asyncio.run(_retry_webhooks(settings, tenant, limit))
+    if json_output:
+        typer.echo(json.dumps(summary, indent=2, ensure_ascii=False))
+        return
+    typer.echo(
+        f"attempted: {summary['attempted']} | delivered: {summary['delivered']} | "
+        f"dead_letter: {summary['dead_letter']}"
+    )
 
 
 _REPORT_FORMATS = ("json", "md")

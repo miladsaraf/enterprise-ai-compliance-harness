@@ -2,29 +2,95 @@
 
 ## Python SDK
 
+Both a synchronous client (`ComplianceGateway`) and an asynchronous client (`AsyncComplianceGateway`) are exported from `compliance_harness`. Both cover the full gateway surface: `chat`, `chat_stream` (typed SSE chunk iterator), `simulate_policy`, `list_approvals`, `get_approval`, `approve`, `reject`, `evaluate_tool`, `verify_audit`, `audit_checkpoint`, `purposes`, `health`, `inventory_report`, `ropa_report` and `download_evidence_bundle`. Errors raise `GatewayError` with the HTTP status, error code and `compliance` payload. `PolicyConfig` loads and validates local policy files in Python and computes `policy_hash`.
+
+### Synchronous client (context manager)
+
 ```python
-import asyncio
 from compliance_harness import ComplianceGateway
 
+with ComplianceGateway(
+    base_url="http://127.0.0.1:8080",
+    api_key="aih_...",  # omit when auth.mode is disabled
+) as gateway:
+    health = gateway.health()
+    print(health["policy_version"], health["auth_mode"])
+
+    reply = gateway.chat(
+        [{"role": "user", "content": "Contact max.mustermann@example.com about invoice 42."}],
+        purpose_id="customer_support",
+        locale="en",
+    )
+    print(reply["choices"][0]["message"]["content"])
+    print(reply["compliance"]["risk_level"], reply["compliance"]["disclosure"])
+
+    for chunk in gateway.chat_stream(
+        [{"role": "user", "content": "Summarise the service status."}],
+        purpose_id="customer_support",
+        locale="en",
+    ):
+        delta = chunk["choices"][0].get("delta", {}) if chunk.get("choices") else {}
+        print(delta.get("content", ""), end="")
+
+    pending = gateway.list_approvals(status="pending")
+    if pending["tickets"]:
+        ticket_id = pending["tickets"][0]["id"]
+        gateway.approve(ticket_id, reviewer_id="dpo@acme.example", rationale="Reviewed")
+
+    checkpoint = gateway.audit_checkpoint()
+    print(checkpoint["seq"], checkpoint["head_hash"])
+```
+
+### Asynchronous client and approvals workflow
+
+```python
+import asyncio
+from compliance_harness import AsyncComplianceGateway
+
 async def main() -> None:
-    async with ComplianceGateway(
+    async with AsyncComplianceGateway(
         base_url="http://127.0.0.1:8080",
-        api_key="aih_...",  # omit when auth.mode is disabled
+        api_key="aih_...",
     ) as gateway:
         health = await gateway.health()
         print(health["policy_version"], health["auth_mode"])
 
         reply = await gateway.chat(
             "Contact max.mustermann@example.com about invoice 42.",
-            metadata={"purpose_id": "customer_support", "locale": "en"},
+            purpose_id="customer_support",
+            locale="en",
         )
-        print(reply["choices"][0]["message"]["content"])
-        print(reply["compliance"]["risk_level"], reply["compliance"]["disclosure"])
+        print(reply["compliance"]["risk_level"])
+
+        async for chunk in gateway.chat_stream(
+            [{"role": "user", "content": "Hello"}],
+            purpose_id="customer_support",
+            locale="en",
+        ):
+            choices = chunk.get("choices") or []
+            if choices:
+                print(choices[0].get("delta", {}).get("content", ""), end="")
+
+        # GET /api/v1/approvals -> tenant-scoped Art. 14 queue
+        queue = await gateway.list_approvals(status="pending", risk_level="high_risk")
+        for item in queue["tickets"]:
+            print(item["id"], item["purpose_id"], item["risk_tier"])
+        if queue["tickets"]:
+            ticket = await gateway.get_approval(queue["tickets"][0]["id"])
+            decision = await gateway.approve(ticket["id"], reviewer_id="dpo@acme.example", rationale="Reviewed")
+            print(decision["ticket"]["status"])
+
+        verification = await gateway.verify_audit()
+        checkpoint = await gateway.audit_checkpoint()
+        print(verification["valid"], checkpoint["seq"], checkpoint["head_hash"])
+
+        bundle = await gateway.download_evidence_bundle()
+        print(len(bundle), "bytes")
 
 asyncio.run(main())
 ```
 
-`ComplianceGateway` also exposes methods for approvals, tool evaluation, policy simulation, audit verification/export and reports. Errors raise `GatewayError` with the HTTP status, error code and `compliance` payload. `PolicyConfig` loads and validates local policy files in Python and computes `policy_hash`.
+The approval API accepts `GET /api/v1/approvals` query parameters `status` (`pending`, `approved`, `rejected`, `all`), `risk_level` and pagination, and returns `tickets` with `counts`. `reject` requires a `rationale`; `approve` accepts an optional one.
 
 ## OpenAPI contract and TypeScript client
 
@@ -67,9 +133,22 @@ Runs a stdio JSON-RPC 2.0 MCP server (standard library only, line-delimited JSON
 
 ```bash
 ai-harness --config config.yaml audit verify
+ai-harness --config config.yaml audit checkpoint --out checkpoint.json
+ai-harness --config config.yaml audit verify-checkpoint checkpoint.json
+ai-harness --config config.yaml audit verify-checkpoint checkpoint.json --bundle evidence.zip
 ```
 
-Verifies the SHA-256 hash chain (and HMAC signatures when configured) and reports the first broken sequence number, or exits non-zero on tampering.
+`audit verify` verifies the SHA-256 hash chain (and HMAC signatures when configured) and reports the first broken sequence number, or exits non-zero on tampering. `audit checkpoint` exports `seq`, `head_hash`, `event_count`, `timestamp`, `policy_sha256` and, with `AIH_AUDIT_SIGNING_KEY` set, an HMAC-SHA256 signature. `audit verify-checkpoint` compares that archived checkpoint with the live database (or `--bundle` evidence pack) and detects truncation, replacement and signature mismatches. `--json` emits machine-readable output.
+
+### Webhook delivery log
+
+```bash
+ai-harness --config config.yaml webhooks list
+ai-harness --config config.yaml webhooks list --status dead_letter --tenant acme --json
+ai-harness --config config.yaml webhooks retry-failed --tenant acme
+```
+
+`webhooks list` shows persisted delivery attempts (event, URL, status, attempts, HTTP status code). `webhooks retry-failed` re-signs and re-sends dead-lettered rows from the stored metadata-only payload.
 
 ### Reports and evidence
 
@@ -120,7 +199,9 @@ ai-harness policy diff old.yaml new.yaml
 | `POST` | `/api/v1/approvals/{ticket_id}/reject` | Reviewer decision with required `rationale` |
 | `GET` | `/api/v1/audit/events` | Tenant-scoped audit records |
 | `GET` | `/api/v1/audit/verify` | Chain verification result |
+| `GET` | `/api/v1/audit/checkpoint` | Signed chain-head checkpoint for external anchoring |
 | `GET` | `/api/v1/audit/export` | Verifiable hash-only audit export (JSON or Markdown) |
+| `GET` | `/api/v1/webhooks/deliveries` | Tenant-scoped webhook delivery log (admin/auditor) |
 | `GET` | `/api/v1/reports/inventory` | Annex IV-style inventory (JSON or Markdown) |
 | `GET` | `/api/v1/reports/audit-export` | Audit export via reports |
 | `GET` | `/api/v1/reports/cbom` | CycloneDX CBOM |
@@ -129,6 +210,8 @@ ai-harness policy diff old.yaml new.yaml
 | `GET` | `/metrics` | Prometheus text exposition |
 
 ## Streaming example
+
+The SDK exposes typed iterators (`gateway.chat_stream(...)` / `async for chunk in gateway.chat_stream(...)`). The raw HTTP stream remains available:
 
 ```python
 import httpx

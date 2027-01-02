@@ -429,6 +429,66 @@
         "title": "ApprovalTicketResponse",
         "type": "object"
       },
+      "AuditCheckpointResponse": {
+        "properties": {
+          "event_count": {
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "head_hash": {
+            "title": "Head Hash",
+            "type": "string"
+          },
+          "policy_sha256": {
+            "title": "Policy Sha256",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "signature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature"
+          },
+          "signature_algorithm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Algorithm"
+          },
+          "signature_mode": {
+            "title": "Signature Mode",
+            "type": "string"
+          },
+          "timestamp": {
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "head_hash",
+          "event_count",
+          "timestamp",
+          "policy_sha256",
+          "signature_mode"
+        ],
+        "title": "AuditCheckpointResponse",
+        "type": "object"
+      },
       "AuditVerifyResponse": {
         "properties": {
           "broken_at_seq": {
@@ -1829,13 +1889,132 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "WebhookDeliveryListResponse": {
+        "properties": {
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/WebhookDeliveryResponse"
+            },
+            "title": "Deliveries",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deliveries",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "WebhookDeliveryListResponse",
+        "type": "object"
+      },
+      "WebhookDeliveryResponse": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "event": {
+            "title": "Event",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_attempt_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Attempt At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_status_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Status Code"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "delivered",
+              "dead_letter"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tenant_id": {
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "event",
+          "url",
+          "status",
+          "attempts",
+          "created_at"
+        ],
+        "title": "WebhookDeliveryResponse",
+        "type": "object"
       }
     }
   },
   "info": {
     "description": "Runtime enforcement and evidence layer for the EU AI Act (Regulation (EU) 2024/1689) and GDPR. OpenAI-compatible gateway with risk classification, human approval, PII redaction, grounding gates and a hash-chained audit log.",
     "title": "Enterprise AI Compliance Harness",
-    "version": "1.3.0"
+    "version": "2.0.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2081,6 +2260,27 @@
         "summary": "Reject a pending ticket",
         "tags": [
           "approvals"
+        ]
+      }
+    },
+    "/api/v1/audit/checkpoint": {
+      "get": {
+        "operationId": "audit_checkpoint_api_v1_audit_checkpoint_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditCheckpointResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Export a signed audit checkpoint that anchors the chain head outside the database",
+        "tags": [
+          "audit"
         ]
       }
     },
@@ -2647,6 +2847,83 @@
         ]
       }
     },
+    "/api/v1/webhooks/deliveries": {
+      "get": {
+        "operationId": "list_deliveries_api_v1_webhooks_deliveries_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "delivered",
+                    "dead_letter"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDeliveryListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List webhook delivery attempts in the caller's tenant (metadata only)",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
     "/metrics": {
       "get": {
         "operationId": "metrics_metrics_get",
@@ -2681,8 +2958,12 @@
       "name": "policy"
     },
     {
-      "description": "Audit log verification.",
+      "description": "Audit log verification and signed chain-head checkpoints.",
       "name": "audit"
+    },
+    {
+      "description": "Persistent alert webhook delivery log and retry status.",
+      "name": "webhooks"
     },
     {
       "description": "Purpose register (Art. 49 / Art. 6(3)).",

@@ -2,6 +2,26 @@
 
 All notable changes to the Enterprise AI Compliance Harness are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.0.0]
+
+### Added
+
+- **Shared Redis rate-limit backend (multi-replica ready):** `rate_limit.backend: memory | redis` and `rate_limit.redis_url` in `config.yaml`, with `redis_key_prefix` and `redis_timeout_seconds`. The Redis limiter (`RedisTokenBucketRateLimiter`) executes a single atomic Lua script using Redis `TIME`, so several replicas share one tenant quota. `memory` remains the zero-setup default. Install the optional extra with `pip install "enterprise-ai-compliance-harness[redis]"`.
+- **Signed audit checkpoints:** `GET /api/v1/audit/checkpoint` returns `seq`, `head_hash`, `event_count`, `timestamp`, `policy_sha256`, `signature_mode`, `signature_algorithm` and an HMAC-SHA256 signature (when `AIH_AUDIT_SIGNING_KEY` is set). New CLI: `ai-harness audit checkpoint --out <path>` and `ai-harness audit verify-checkpoint <checkpoint.json>`; the verifier compares an archived checkpoint against the live database or an evidence bundle and reports truncation, replacement, signature mismatch and malformed checkpoints.
+- **Persistent webhook delivery log and retry queue:** new `webhook_deliveries` table (Alembic revision `0002_webhook_deliveries`) storing event, URL, status (`pending` / `delivered` / `dead_letter`), HTTP status code, attempt count and metadata-only payload. New `GET /api/v1/webhooks/deliveries` (admin/auditor, tenant scoped), CLI `ai-harness webhooks list` and `ai-harness webhooks retry-failed`, and Prometheus counter `aih_webhook_deliveries_total{event,outcome}` (`delivered`, `failed`, `retry`, `retried`, `dead_letter`).
+- **Full Python SDK (sync + async + streaming):** `ComplianceGateway` (synchronous) and `AsyncComplianceGateway` now cover `chat`, `chat_stream` (typed SSE chunk iterator), `simulate_policy`, `list_approvals`, `get_approval`, `approve`, `reject`, `evaluate_tool`, `verify_audit`, `audit_checkpoint`, `purposes`, `health`, `inventory_report`, `ropa_report` and `download_evidence_bundle`. Both classes are exported from `compliance_harness`.
+- **CI PostgreSQL 16 and Playwright smoke jobs:** `.github/workflows/ci.yml` now runs a `postgres` job against `postgres:16` (Alembic upgrade, migration checks and PostgreSQL integration/audit concurrency tests) and a `browser-smoke` job that drives Chromium against `ai-harness demo` `/console/` (languages, themes, simulator, approvals, audit verification, mobile viewport) and the static interactive playground (scenarios, tamper detection, reset). `tests/test_postgres_integration.py` runs locally when `AIH_TEST_POSTGRES_URL` is set and skips otherwise.
+- **Complete visual pack (`docs/assets/`):** `console-overview-light.png`, `console-overview-dark.png`, `console-mobile.png` (390x844), `console-simulator.png`, `console-approvals.png`, `console-audit.png`, `playground-valid.png`, `playground-tampered.png`, real-output terminal `cli-demo.svg`, refreshed `social-preview.svg` (v2.0.0) and a Visual Tour gallery in `README.md` and `docs/index.md`.
+- **Console and playground deep links:** console opens approval tickets directly via `?ticket=<id>&status=all` and exposes the Audit checkpoint download card; playground supports `?lang=&theme=&scenario=&tamper=1` and shows the chain failure inline when tampered.
+- **Tests:** `tests/test_rate_limit_redis.py`, `tests/test_audit_checkpoint.py`, `tests/test_webhook_deliveries.py`, `tests/test_sdk_full.py`, `tests/test_postgres_integration.py` and the expanded browser smoke script `scripts/browser_smoke.py`.
+
+### Changed
+
+- Version bumped to `2.0.0` in `pyproject.toml`, `src/compliance_harness/__init__.py`, `CITATION.cff` and the Helm chart (`version` and `appVersion`); `docs/openapi.json` regenerated with the new endpoints.
+- CLI configures structured logging to **stderr** so `--json` command output on stdout stays machine-parseable; `AIH_LOG_LEVEL` controls verbosity. `cli.py` sets WARNING by default.
+- Playground PII placeholders now render as `<EMAIL_1>`, `<IBAN_1>` and `<PHONE_1>`.
+- Documentation updated for Redis rate limiting, audit checkpoint cadence, webhook delivery operations, full SDK usage and the v2.0.0 Cosign example.
+
 ## [1.3.0]
 
 ### Added

@@ -42,11 +42,16 @@ auth:
   header_name: x-api-key
 
 # Per-tenant token-bucket rate limit for /api/* requests.
+# backend: memory (default, single process) or redis (shared quota across replicas;
+# install enterprise-ai-compliance-harness[redis] and point redis_url at your Redis server).
 rate_limit:
   enabled: true
   requests_per_minute: 120
   burst: 30
   backend: memory
+  redis_url: "redis://127.0.0.1:6379/0"
+  redis_key_prefix: "aih:ratelimit:"
+  redis_timeout_seconds: 2.0
 
 # Optional HMAC-SHA256-signed alert webhooks for compliance events.
 # Payloads contain metadata only (no prompts or PII). Signing secret comes from AIH_WEBHOOK_SIGNING_KEY.

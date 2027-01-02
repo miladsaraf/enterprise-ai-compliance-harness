@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="632" viewBox="0 0 1320 632" role="img" aria-label="ai-harness CLI verification demo">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2029"/><stop offset="1" stop-color="#111419"/></linearGradient>
+  <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity="0.35"/></filter>
+</defs>
+<rect width="1320" height="632" fill="#0c0e12"/>
+<g filter="url(#shadow)">
+  <rect x="26" y="24" width="1268" height="584" rx="14" fill="url(#bg)" stroke="#303846"/>
+  <rect x="26" y="24" width="1268" height="42" rx="14" fill="#232a35"/>
+  <rect x="26" y="52" width="1268" height="14" fill="#232a35"/>
+  <line x1="26" y1="66" x2="1294" y2="66" stroke="#303846"/>
+  <circle cx="52" cy="45" r="6" fill="#ff5f57"/><circle cx="72" cy="45" r="6" fill="#febc2e"/><circle cx="92" cy="45" r="6" fill="#28c840"/>
+  <text x="660" y="50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#9aa4b2">ai-harness — policy &amp; audit verification</text>
+</g>
+<text x="52" y="98" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15"><tspan fill="#8ab4f8">$ </tspan><tspan fill="#f3f6fa" font-weight="600">ai-harness policy validate config.yaml</tspan></text>
+<text x="52" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#b9c2cf">policy_sha256: c0903a1ecba9bae6eb4347a1dc53e119eb8c766ace0d9038360ede67a1648e7c</text>
+<text x="52" y="145" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#b9c2cf">policy_version: 1.0.0</text>
+<text x="52" y="168" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#b9c2cf">rules: 18 | purposes: 6 | tenant_overrides: 0 | exceptions: 0</text>
+<text x="52" y="191" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#7ee2a0">policy: ok</text>
+<text x="52" y="226" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15"><tspan fill="#8ab4f8">$ </tspan><tspan fill="#f3f6fa" font-weight="600">ai-harness audit verify</tspan></text>
+<text x="52" y="250" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#7ee2a0">The audit chain is valid.</text>
+<text x="52" y="273" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#b9c2cf">events: 6 | head: 13ebf6a719d8df27734283214a376f44895bc989ba683a9d071e148ca0d8205c | mode: hmac-sha256</text>
+<text x="52" y="308" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15"><tspan fill="#8ab4f8">$ </tspan><tspan fill="#f3f6fa" font-weight="600">ai-harness audit checkpoint --out checkpoint.json</tspan></text>
+<text x="52" y="332" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#b9c2cf">wrote checkpoint.json</text>
+<text x="52" y="355" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#7ee2a0">checkpoint: seq=6 events=6 head=13ebf6a719d8df27… signature=hmac-sha256</text>
+<text x="52" y="390" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15"><tspan fill="#8ab4f8">$ </tspan><tspan fill="#f3f6fa" font-weight="600">ai-harness audit verify-checkpoint checkpoint.json</tspan></text>
+<text x="52" y="414" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#7ee2a0">checkpoint: valid</text>
+<text x="52" y="437" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#b9c2cf">reason: ok</text>
+<text x="52" y="460" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#7ee2a0">signature: valid</text>
+<text x="52" y="483" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#b9c2cf">anchored: seq=6 events=6 head=13ebf6a719d8df27734283214a376f44895bc989ba683a9d071e148ca0d8205c</text>
+<text x="52" y="506" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#b9c2cf">observed: events=6 head=13ebf6a719d8df27734283214a376f44895bc989ba683a9d071e148ca0d8205c chain_valid=True</text>
+</svg>

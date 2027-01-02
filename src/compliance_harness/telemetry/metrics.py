@@ -80,6 +80,12 @@ class HarnessMetrics:
             ["decision"],
             registry=self.registry,
         )
+        self.webhook_deliveries = Counter(
+            "aih_webhook_deliveries_total",
+            "Webhook delivery outcomes (delivered, failed_attempt, dead_letter, retried).",
+            ["event", "outcome"],
+            registry=self.registry,
+        )
 
     def render(self) -> bytes:
         return generate_latest(self.registry)

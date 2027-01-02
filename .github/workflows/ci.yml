@@ -58,3 +58,68 @@ jobs:
 
       - name: Tests
         run: .venv/bin/pytest -q
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: harness
+          POSTGRES_PASSWORD: harness
+          POSTGRES_DB: harness
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U harness -d harness"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      AIH_TEST_POSTGRES_URL: postgresql+asyncpg://harness:harness@127.0.0.1:5432/harness
+      AIH_SERVICE__DATABASE_URL: postgresql+asyncpg://harness:harness@127.0.0.1:5432/harness
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Ensure virtual environment
+        run: uv venv --python 3.12 --clear .venv
+
+      - name: Install project with PostgreSQL driver and all extras
+        run: uv pip install --python .venv/bin/python -e ".[all,postgres,dev]"
+
+      - name: Run Alembic upgrade against PostgreSQL 16
+        run: .venv/bin/alembic upgrade head
+
+      - name: Run PostgreSQL integration, migration and audit chain tests
+        run: .venv/bin/pytest -q tests/test_postgres_integration.py tests/test_migrations.py
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Ensure virtual environment
+        run: uv venv --python 3.12 --clear .venv
+
+      - name: Install project with all extras and Playwright
+        run: |
+          uv pip install --python .venv/bin/python -e ".[all,dev]"
+          uv pip install --python .venv/bin/python playwright
+
+      - name: Install Chromium for Playwright
+        run: .venv/bin/playwright install --with-deps chromium
+
+      - name: Run console and playground browser smoke test
+        run: .venv/bin/python scripts/browser_smoke.py

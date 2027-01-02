@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from compliance_harness.api.deps import AuditorRole, Container
-from compliance_harness.core.models import AuditVerifyResponse
+from compliance_harness.core.models import AuditCheckpointResponse, AuditVerifyResponse
 
 router = APIRouter(prefix="/api/v1/audit", tags=["audit"])
 
@@ -23,3 +23,13 @@ async def verify_audit(principal: AuditorRole, container: Container) -> AuditVer
         broken_at_seq=verification.broken_at_seq,
         detail=verification.detail,
     )
+
+
+@router.get(
+    "/checkpoint",
+    response_model=AuditCheckpointResponse,
+    summary="Export a signed audit checkpoint that anchors the chain head outside the database",
+)
+async def audit_checkpoint(principal: AuditorRole, container: Container) -> AuditCheckpointResponse:
+    checkpoint = await container.audit.checkpoint(policy_sha256=container.settings.policy_hash)
+    return AuditCheckpointResponse(**checkpoint)

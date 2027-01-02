@@ -78,13 +78,24 @@ def test_readmes_have_pypi_quickstart_badges_and_entry_points() -> None:
         assert "examples/" in text, readme_name
     english = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     assert "docs/assets/banner.svg" in english
-    assert "docs/assets/console-overview-light.png" in english
-    assert "docs/assets/console-overview-dark.png" in english
-    assert "docs/assets/console-simulator.png" in english
-    assert "docs/assets/console-audit.png" in english
+    for asset in (
+        "console-overview-light.png",
+        "console-overview-dark.png",
+        "console-mobile.png",
+        "console-simulator.png",
+        "console-approvals.png",
+        "console-audit.png",
+        "playground-valid.png",
+        "playground-tampered.png",
+        "cli-demo.svg",
+    ):
+        assert f"docs/assets/{asset}" in english, f"README.md does not embed docs/assets/{asset}"
     docs_index = (REPO_ROOT / "docs" / "index.md").read_text(encoding="utf-8")
     assert "assets/banner.svg" in docs_index
     assert "assets/console-overview-light.png" in docs_index
+    assert "assets/console-mobile.png" in docs_index
+    assert "assets/playground-tampered.png" in docs_index
+    assert "assets/cli-demo.svg" in docs_index
     assert "assets/architecture.svg" in docs_index
 
 
@@ -103,8 +114,13 @@ def test_live_demo_links_and_visual_assets() -> None:
     for asset in (
         "console-overview-light.png",
         "console-overview-dark.png",
+        "console-mobile.png",
         "console-simulator.png",
+        "console-approvals.png",
         "console-audit.png",
+        "playground-valid.png",
+        "playground-tampered.png",
+        "cli-demo.svg",
         "architecture.svg",
         "social-preview.svg",
         "playground.html",
@@ -118,6 +134,11 @@ def test_live_demo_links_and_visual_assets() -> None:
     assert "Interactive Demo: playground.md" in mkdocs_text
     social = (REPO_ROOT / "docs" / "assets" / "social-preview.svg").read_text(encoding="utf-8")
     assert 'width="1280"' in social and 'height="640"' in social
+    assert "v2.0.0" in social
+    cli_demo = (REPO_ROOT / "docs" / "assets" / "cli-demo.svg").read_text(encoding="utf-8")
+    assert "policy: ok" in cli_demo
+    assert "audit verify-checkpoint" in cli_demo
+    assert "signature: valid" in cli_demo
 
 
 def test_citation_version_matches_package_version() -> None:

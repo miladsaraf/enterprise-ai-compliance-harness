@@ -36,6 +36,8 @@ def test_openapi_export_metadata_and_paths() -> None:
         "/api/v1/approvals/{ticket_id}/approve",
         "/api/v1/approvals/{ticket_id}/reject",
         "/api/v1/audit/verify",
+        "/api/v1/audit/checkpoint",
+        "/api/v1/webhooks/deliveries",
         "/api/v1/reports/inventory",
         "/api/v1/reports/ropa",
         "/api/v1/reports/bundle",
