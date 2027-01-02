@@ -1,2 +1,2 @@
-gradio>=4.44,<6
+gradio>=6.34.0,<7
 enterprise-ai-compliance-harness[all] @ git+https://github.com/miladsaraf/enterprise-ai-compliance-harness@v1.1.0
