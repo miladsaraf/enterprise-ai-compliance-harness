@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">Enterprise AI Compliance Harness</title>
+  <desc id="banner-desc">OpenAI-compatible compliance gateway: security middleware, EU AI Act risk classifier, PII redaction, human approval, hash-chained audit and signed evidence packs.</desc>
+  <style>
+    .bg { fill: #f7f9fc; }
+    .card { fill: #ffffff; stroke: #d7deea; stroke-width: 1.5; }
+    .title { fill: #12233d; font: 700 34px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .subtitle { fill: #41546e; font: 400 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .step-label { fill: #12233d; font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .step-note { fill: #5a6c85; font: 400 11px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .accent { fill: #2f5fd0; }
+    .line { stroke: #9fb2cc; stroke-width: 1.5; fill: none; }
+    .chip-text { fill: #2f5fd0; font: 600 12px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .chip { fill: #eaf0fd; stroke: #c4d4f7; stroke-width: 1; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0d1420; }
+      .card { fill: #141e2e; stroke: #2a3a52; }
+      .title { fill: #f2f6fc; }
+      .subtitle { fill: #a9b8cd; }
+      .step-label { fill: #e6eef9; }
+      .step-note { fill: #8fa2bb; }
+      .accent { fill: #6f97ff; }
+      .line { stroke: #3c5273; }
+      .chip { fill: #1b2a42; stroke: #2f4769; }
+      .chip-text { fill: #9db8ff; }
+    }
+  </style>
+
+  <rect class="bg" width="1200" height="300" rx="18"/>
+  <rect x="28" y="26" width="5" height="62" rx="2.5" class="accent"/>
+  <text x="48" y="58" class="title">Enterprise AI Compliance Harness</text>
+  <text x="48" y="84" class="subtitle">Runtime enforcement and evidence gateway for the EU AI Act and GDPR · OpenAI-compatible API</text>
+
+  <g>
+    <rect class="card" x="48" y="122" width="148" height="74" rx="12"/>
+    <text x="122" y="152" text-anchor="middle" class="step-label">Client / SDK</text>
+    <text x="122" y="172" text-anchor="middle" class="step-note">Console · SDK · MCP</text>
+
+    <path class="line" d="M196 159 H244"/>
+    <path class="line" d="M236 153 L244 159 L236 165"/>
+
+    <rect class="card" x="244" y="122" width="164" height="74" rx="12"/>
+    <text x="326" y="152" text-anchor="middle" class="step-label">Security</text>
+    <text x="326" y="172" text-anchor="middle" class="step-note">Auth · RBAC · rate limit</text>
+
+    <path class="line" d="M408 159 H456"/>
+    <path class="line" d="M448 153 L456 159 L448 165"/>
+
+    <rect class="card" x="456" y="122" width="176" height="74" rx="12"/>
+    <text x="544" y="152" text-anchor="middle" class="step-label">Risk Classifier</text>
+    <text x="544" y="172" text-anchor="middle" class="step-note">Art. 5 · Annex III · Art. 50</text>
+
+    <path class="line" d="M632 159 H680"/>
+    <path class="line" d="M672 153 L680 159 L672 165"/>
+
+    <rect class="card" x="680" y="122" width="164" height="74" rx="12"/>
+    <text x="762" y="152" text-anchor="middle" class="step-label">Compliance Pipeline</text>
+    <text x="762" y="172" text-anchor="middle" class="step-note">PII · HITL · RAG gate</text>
+
+    <path class="line" d="M844 159 H892"/>
+    <path class="line" d="M884 153 L892 159 L884 165"/>
+
+    <rect class="card" x="892" y="122" width="260" height="74" rx="12"/>
+    <text x="1022" y="152" text-anchor="middle" class="step-label">Audit &amp; Signed Evidence</text>
+    <text x="1022" y="172" text-anchor="middle" class="step-note">Hash chain · RoPA · Evidence ZIP</text>
+  </g>
+
+  <g>
+    <rect class="chip" x="48" y="228" width="206" height="30" rx="15"/>
+    <text x="151" y="248" text-anchor="middle" class="chip-text">EU AI Act 2024/1689</text>
+    <rect class="chip" x="268" y="228" width="130" height="30" rx="15"/>
+    <text x="333" y="248" text-anchor="middle" class="chip-text">GDPR Art. 30</text>
+    <rect class="chip" x="412" y="228" width="168" height="30" rx="15"/>
+    <text x="496" y="248" text-anchor="middle" class="chip-text">Policy as Code</text>
+    <rect class="chip" x="594" y="228" width="180" height="30" rx="15"/>
+    <text x="684" y="248" text-anchor="middle" class="chip-text">Human Oversight</text>
+    <rect class="chip" x="788" y="228" width="196" height="30" rx="15"/>
+    <text x="886" y="248" text-anchor="middle" class="chip-text">Keyless Signed Image</text>
+  </g>
+</svg>

@@ -15,6 +15,7 @@ from compliance_harness.core.exceptions import (
 )
 from compliance_harness.db.tables import ApprovalTicket
 from compliance_harness.services.adapters.hitl import HumanApprovalAdapter
+from compliance_harness.services.webhooks import WebhookDispatcher
 from compliance_harness.telemetry.audit import AuditLog, AuditRecord
 from compliance_harness.telemetry.metrics import HarnessMetrics
 
@@ -32,12 +33,14 @@ class ApprovalService:
         *,
         timeout_seconds: float = 300.0,
         metrics: HarnessMetrics | None = None,
+        webhooks: WebhookDispatcher | None = None,
     ) -> None:
         self._sessions = session_factory
         self._hitl = hitl
         self._audit = audit
         self._timeout_seconds = timeout_seconds
         self._metrics = metrics
+        self._webhooks = webhooks
 
     async def open_ticket(
         self,
@@ -77,6 +80,19 @@ class ApprovalService:
         async with self._sessions() as session:
             session.add(ticket)
             await session.commit()
+        if self._webhooks is not None:
+            self._webhooks.emit(
+                "hitl.pending",
+                {
+                    "ticket_id": ticket.id,
+                    "tenant_id": tenant_id,
+                    "source": source,
+                    "action": action,
+                    "risk_level": risk_level,
+                    "purpose_id": purpose_id,
+                    "request_id": request_id,
+                },
+            )
         return ticket
 
     async def get_ticket(

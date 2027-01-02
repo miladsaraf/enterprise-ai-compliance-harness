@@ -24,11 +24,17 @@ El harness se sitúa delante de cualquier endpoint de modelo compatible con Open
 # Instalación (versión PyPI)
 pip install enterprise-ai-compliance-harness
 
-# Local (Python 3.12+, uv)
-uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[all]"
+# Opcional: instalar todos los adaptadores del ecosistema (PII, RAG, HITL, PQC, edge)
+pip install "enterprise-ai-compliance-harness[all]"
+
+# Demostración con un solo comando, sin claves: upstream simulado sin conexión y datos de ejemplo
+# Consola: http://127.0.0.1:8080/console/  |  API: http://127.0.0.1:8080/api/v1/health
+ai-harness demo
+
+# Pasarela de producción (upstream compatible con OpenAI)
 export OPENAI_API_KEY=sk-... UPSTREAM_BASE_URL=https://api.openai.com/v1
-.venv/bin/ai-harness --config config.yaml check-config
-.venv/bin/ai-harness --config config.yaml serve   # API :8080, consola en /console/
+ai-harness --config config.yaml check-config
+ai-harness --config config.yaml serve   # API :8080, consola en /console/
 
 # Docker Compose (aplicación + PostgreSQL 16 + OpenTelemetry Collector + Jaeger)
 cp .env.example .env && docker compose up --build
@@ -47,6 +53,18 @@ with ComplianceGateway("http://127.0.0.1:8080") as gateway:
 pip install -r hf_space/requirements.txt && python hf_space/app.py
 ```
 
+¿Desarrollas desde un checkout de código fuente (solo colaboradores)? Consulta [CONTRIBUTING.md](CONTRIBUTING.md) para la instalación editable (`uv pip install -e ".[all,dev]"`).
+
+---
+
+## ¿Para quién es esta herramienta?
+
+| Público | Qué obtiene |
+| --- | --- |
+| Ingenieros de plataforma e IA | `base_url` compatible con OpenAI, demostración con un comando, ejemplos de SDK y frameworks, servidor MCP integrado y simulador de políticas |
+| Equipos de seguridad y GRC | Bloqueo del art. 5 en ejecución, aprobación humana del art. 14, redacción reversible de datos personales, auditoría encadenada, RoPA del art. 30 del RGPD, paquetes de evidencia firmados, webhooks firmados e imágenes de contenedor firmadas sin clave |
+| Arquitectos de empresa | Pasarela autoalojada sobre SQLite o PostgreSQL, chart de Helm, OpenTelemetry y Prometheus, paquetes de políticas versionados para banca, RR. HH., salud, soporte SaaS y RGPD mínimo |
+
 ---
 
 ## Arquitectura
@@ -55,7 +73,9 @@ El cliente, la consola o el SDK atraviesan el middleware de seguridad (autentica
 
 ---
 
-## Contenido de la v1.1.0
+## Contenido de la v1.2.0
+
+**Novedades de la v1.2.0:** `ai-harness demo` (demostración sin claves ni red), cinco paquetes de políticas sectoriales validados en [`policies/`](policies/README.md), ejemplos de integración en [`examples/`](examples/), servidor MCP integrado (`ai-harness mcp-serve`), webhooks de alerta firmados (`art5.blocked`, `hitl.pending`, `audit.tamper_detected`), RoPA del art. 30 del RGPD (`GET /api/v1/reports/ropa`, `ai-harness report ropa`, `ropa_article30.json` en el paquete de evidencia) y firma Cosign sin clave de la imagen GHCR.
 
 | Área | Capacidad |
 | --- | --- |

@@ -28,17 +28,26 @@ asyncio.run(main())
 
 ## CLI
 
-Install with `pip install -e ".[all]"`, then `ai-harness --help`. The global `--config` option (or `AIH_CONFIG`) selects the policy file.
+Install with `pip install "enterprise-ai-compliance-harness[all]"`, then `ai-harness --help`. The global `--config` option (or `AIH_CONFIG`) selects the policy file. A source checkout uses the editable install described in `CONTRIBUTING.md`.
 
-### Gateway and diagnostics
+### Gateway, demo and diagnostics
 
 ```bash
+ai-harness demo                                    # zero-key offline demo with sample EU AI Act data
 ai-harness --config config.yaml serve
 ai-harness --config config.yaml check-config
 ai-harness --config config.yaml inspect
 ai-harness --config config.yaml inspect --classify "Rank these candidates for hiring"
 ai-harness --config config.yaml export-register --out register.json
 ```
+
+### Built-in MCP server
+
+```bash
+ai-harness --config config.yaml mcp-serve
+```
+
+Runs a stdio JSON-RPC 2.0 MCP server (standard library only, line-delimited JSON). It exposes three read/simulate tools: `classify_eu_ai_act`, `simulate_policy` and `verify_audit_chain`. Tool responses never include raw prompts or PII, `simulate_policy` never calls a model and never writes audit state, and `verify_audit_chain` only reports chain verification metadata.
 
 ### Audit
 
@@ -54,12 +63,13 @@ Verifies the SHA-256 hash chain (and HMAC signatures when configured) and report
 ai-harness --config config.yaml report inventory --format json
 ai-harness --config config.yaml report audit-export --out audit.json
 ai-harness --config config.yaml report cbom --out cbom.json
+ai-harness --config config.yaml report ropa --out ropa.json --tenant acme --locale en
 ai-harness --config config.yaml report bundle --out evidence.zip --tenant acme --locale en
 ai-harness report verify-bundle evidence.zip
 ai-harness report verify-bundle evidence.zip --json
 ```
 
-`report bundle` builds the signed compliance evidence pack (manifest, Annex IV technical documentation draft, Art. 49 register, audit chain and verification proof, CBOM, FRIA checklist template, disclaimer). `report verify-bundle` checks file checksums, the file list and the HMAC signature; pass `--signing-key` or set `AIH_AUDIT_SIGNING_KEY` to verify signatures.
+`report ropa` exports a GDPR Art. 30 Record of Processing Activities (RoPA) scoped to the tenant. `report bundle` builds the signed compliance evidence pack (manifest, Annex IV technical documentation draft, Art. 49 register, audit chain and verification proof, CBOM, RoPA, FRIA checklist template, disclaimer). `report verify-bundle` checks file checksums, the file list and the HMAC signature; pass `--signing-key` or set `AIH_AUDIT_SIGNING_KEY` to verify signatures.
 
 ### API keys
 
@@ -100,6 +110,7 @@ ai-harness policy diff old.yaml new.yaml
 | `GET` | `/api/v1/reports/inventory` | Annex IV-style inventory (JSON or Markdown) |
 | `GET` | `/api/v1/reports/audit-export` | Audit export via reports |
 | `GET` | `/api/v1/reports/cbom` | CycloneDX CBOM |
+| `GET` | `/api/v1/reports/ropa` | GDPR Art. 30 Record of Processing Activities (tenant scoped) |
 | `GET` | `/api/v1/reports/bundle` | Signed evidence pack ZIP |
 | `GET` | `/metrics` | Prometheus text exposition |
 

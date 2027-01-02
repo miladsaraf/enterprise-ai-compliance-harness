@@ -1,0 +1,174 @@
+apiVersion: compliance.miladsaraf.com/v1
+kind: PolicyBundle
+metadata:
+  name: banking-eu
+  version: "1.0.0"
+  description: "EU banking policy pack: credit scoring, fraud/AML review, Annex III human oversight and strict PII handling."
+spec:
+  default_locale: en
+  supported_locales: [de, en, fr]
+  default_risk_level: limited_risk
+  default_legal_reference: "Art. 50(1) Regulation (EU) 2024/1689"
+  fail_mode_by_risk:
+    prohibited: closed
+    high_risk: closed
+    limited_risk: open
+    minimal_risk: open
+  system:
+    name: "EU Banking Compliance Harness"
+    role: deployer
+    description: "Credit scoring, fraud and AML review controls with mandatory human oversight."
+  audit:
+    enabled: true
+    store_content: false
+    signing_key_env: "AIH_AUDIT_SIGNING_KEY"
+  adapters:
+    pii:
+      enabled: true
+      fail_mode: closed
+      region: EU
+      restore_in_response: true
+    rag:
+      enabled: true
+      fail_mode: closed
+      min_score: 0.75
+      require_citations: true
+      block_on_injection: true
+    hitl:
+      enabled: true
+      fail_mode: closed
+      directory: "./data/approvals"
+      audit_path: "./data/approvals/audit.jsonl"
+      timeout_seconds: 300.0
+      poll_seconds: 0.2
+      approval_required_risks: [high_risk]
+      signing_key_env: "AIH_HITL_SIGNING_KEY"
+    pqc:
+      enabled: true
+      fail_mode: open
+      scan_root: "src"
+      ignore_dirs: [".git", ".venv", "data", "node_modules"]
+    edge:
+      enabled: true
+      fail_mode: open
+      mode: "balanced"
+  transparency:
+    disclosures:
+      de: >-
+        Diese Antwort wurde von einem KI-System erzeugt (Art. 50 Verordnung (EU) 2024/1689).
+        Prüfen Sie wichtige Inhalte, bevor Sie sich darauf verlassen.
+      en: >-
+        This response comes from an AI system (Art. 50 Regulation (EU) 2024/1689).
+        Review important content before you rely on it.
+      fr: >-
+        Cette réponse a été générée par un système d'IA (art. 50 du règlement (UE) 2024/1689).
+        Vérifiez les contenus importants avant de vous y fier.
+    synthetic_notice:
+      de: >-
+        Dieser Inhalt ist künstlich erzeugt oder manipuliert (Art. 50(2)/(4) Verordnung (EU) 2024/1689).
+      en: >-
+        This content is synthetic or manipulated (Art. 50(2)/(4) Regulation (EU) 2024/1689).
+      fr: >-
+        Ce contenu est généré ou manipulé artificiellement (art. 50, par. 2 et 4, du règlement (UE) 2024/1689).
+  rules:
+    - id: art5_social_scoring
+      risk_level: prohibited
+      category: social_scoring
+      legal_reference: "Art. 5(1)(c) Regulation (EU) 2024/1689"
+      description: "Social scoring of natural persons or groups."
+      patterns:
+        - 'social scor(e|ing)'
+        - 'sozial(es)? scoring'
+        - 'score (citizens|people) (by|on) (trust|behaviou?r|social)'
+    - id: annex3_credit
+      risk_level: high_risk
+      category: credit_scoring
+      legal_reference: "Art. 6(2) + Annex III(5)(b) Regulation (EU) 2024/1689"
+      description: "Creditworthiness evaluation or credit scoring of natural persons."
+      patterns:
+        - 'credit (score|scoring|worthiness)'
+        - 'loan (approval|eligibility|decision|rejection)'
+        - 'kreditwürdigkeit|bonitätsprüfung|bonitätsbewertung'
+    - id: annex3_essential_services
+      risk_level: high_risk
+      category: essential_services
+      legal_reference: "Art. 6(2) + Annex III(5) Regulation (EU) 2024/1689"
+      description: "Eligibility for essential public and private services."
+      patterns:
+        - 'eligib(le|ility) .{0,40}(benefits?|social services?|housing|pension)'
+        - 'deny .{0,40}(insurance|loan|benefit|social service)'
+    - id: annex3_fraud_aml
+      risk_level: high_risk
+      category: fraud_aml_review
+      legal_reference: "Art. 6(2) + Annex III(5)(b) Regulation (EU) 2024/1689"
+      description: "Automated fraud or anti-money-laundering risk assessment affecting customers."
+      patterns:
+        - '(fraud|aml|money laundering) .{0,40}(score|risk assessment|decision|alert)'
+        - '(sperre|ablehnung) .{0,40}(konto|transaktion)'
+    - id: art50_synthetic_content
+      risk_level: limited_risk
+      category: art50_synthetic_content
+      legal_reference: "Art. 50(2) + Art. 50(4) Regulation (EU) 2024/1689"
+      description: "Synthetic audio, image, video or text content."
+      patterns:
+        - '\bdeepfake\b'
+        - 'synthetic (image|video|audio) of (a )?(real|existing) person'
+  tools:
+    default_decision: ALLOW
+    high_risk_decision: REQUIRE_APPROVAL
+    rules:
+      - id: tool_bulk_pii_export
+        tool_pattern: '^(export|dump|download)[_.-](customers|users|pii|personal_data|accounts)'
+        decision: BLOCK
+        risk_level: high_risk
+        reason: "Bulk export of customer or personal data is blocked (data minimisation)."
+        legal_reference: "GDPR Art. 5(1)(f) + Art. 25"
+      - id: tool_payment
+        tool_pattern: '^(pay|transfer|refund|payout|disburse)[_.-]?'
+        decision: REQUIRE_APPROVAL
+        risk_level: high_risk
+        reason: "Payment and disbursement execution requires human approval."
+        legal_reference: "Art. 14 Regulation (EU) 2024/1689"
+  purposes:
+    - id: credit_decision_support
+      risk_level: high_risk
+      legal_basis: "Art. 6(2) + Annex III(5)(b) Regulation (EU) 2024/1689"
+      requires_dpia: true
+      human_oversight: true
+      data_categories: [financial_data, contact_data]
+      name:
+        de: "Kreditentscheidung"
+        en: "Credit decision support"
+        fr: "Aide à la décision de crédit"
+      description:
+        de: "Unterstützung bei Bonitätsbewertungen mit menschlicher Freigabe."
+        en: "Support for creditworthiness assessments with mandatory human approval."
+        fr: "Aide à l'évaluation de solvabilité avec validation humaine obligatoire."
+    - id: fraud_aml_review
+      risk_level: high_risk
+      legal_basis: "Art. 6(2) + Annex III(5)(b) Regulation (EU) 2024/1689"
+      requires_dpia: true
+      human_oversight: true
+      data_categories: [transaction_data, financial_data, contact_data]
+      name:
+        de: "Betrugs- und Geldwäscheprüfung"
+        en: "Fraud and AML review"
+        fr: "Revue fraude et LCB-FT"
+      description:
+        de: "Unterstützung bei der Betrugs- und Geldwäscheprüfung mit menschlicher Bewertung."
+        en: "Support for fraud and anti-money-laundering review with human assessment."
+        fr: "Aide à la revue fraude et anti-blanchiment avec évaluation humaine."
+    - id: customer_support
+      risk_level: limited_risk
+      legal_basis: "Art. 6(3) + Art. 50(1) Regulation (EU) 2024/1689"
+      requires_dpia: false
+      human_oversight: false
+      data_categories: [contact_data, support_history]
+      name:
+        de: "Kundenunterstützung"
+        en: "Customer support"
+        fr: "Assistance client"
+      description:
+        de: "Beantwortung von Kundenanfragen mit transparenten KI-Hinweisen."
+        en: "Answering customer enquiries with transparent AI notices."
+        fr: "Réponse aux demandes clients avec des mentions IA transparentes."

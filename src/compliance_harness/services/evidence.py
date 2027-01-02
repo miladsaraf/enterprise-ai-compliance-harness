@@ -15,7 +15,7 @@ from compliance_harness.i18n import Translator
 from compliance_harness.services.adapters import AdapterRegistry
 from compliance_harness.services.approvals import ApprovalService
 from compliance_harness.services.register import build_purpose_register
-from compliance_harness.services.reports import build_cbom
+from compliance_harness.services.reports import build_cbom, build_ropa
 from compliance_harness.telemetry.audit import AuditLog, canonical_json
 
 BUNDLE_SCHEMA_VERSION = "1.0"
@@ -38,6 +38,7 @@ BUNDLE_FILES: tuple[str, ...] = (
     "audit_chain.jsonl",
     "audit_verification.json",
     "cbom_cyclonedx.json",
+    "ropa_article30.json",
     "fria_checklist_template.md",
     "DISCLAIMER.md",
 )
@@ -211,6 +212,7 @@ def _render_annex_iv(
         "- `art49_register.json` — purpose register export.",
         "- `audit_chain.jsonl` + `audit_verification.json` — tamper-evident audit evidence.",
         "- `cbom_cyclonedx.json` — cryptographic bill of materials when the PQC adapter is active.",
+        "- `ropa_article30.json` — GDPR Art. 30 Record of Processing Activities for this tenant.",
         "- `fria_checklist_template.md` — fundamental rights impact assessment starter checklist.",
         "",
         "> This document is an automatically assembled draft from runtime configuration",
@@ -237,6 +239,13 @@ async def build_evidence_bundle(
     hitl_counts = await approvals.counts(tenant_id=tenant_id)
     register = build_purpose_register(settings, translator, locale)
     register_data = register.model_dump(mode="json")
+    ropa_data = await build_ropa(
+        settings=settings,
+        translator=translator,
+        audit=audit,
+        locale=locale,
+        tenant_id=tenant_id,
+    )
 
     try:
         cbom: dict[str, Any] = build_cbom(adapters)
@@ -285,6 +294,7 @@ async def build_evidence_bundle(
         ).encode("utf-8"),
         "audit_verification.json": json.dumps(verification_data, indent=2, ensure_ascii=False).encode("utf-8"),
         "cbom_cyclonedx.json": json.dumps(cbom, indent=2, ensure_ascii=False).encode("utf-8"),
+        "ropa_article30.json": json.dumps(ropa_data, indent=2, ensure_ascii=False).encode("utf-8"),
         "fria_checklist_template.md": _FRIA_CHECKLIST.encode("utf-8"),
         "DISCLAIMER.md": _DISCLAIMER.encode("utf-8"),
     }

@@ -67,6 +67,21 @@ def test_language_switcher_links_all_readmes_and_has_no_dead_links() -> None:
         assert (REPO_ROOT / "docs" / entry).is_file(), f"mkdocs nav points to missing docs/{entry}"
 
 
+def test_readmes_have_pypi_quickstart_badges_and_entry_points() -> None:
+    assert (REPO_ROOT / "docs" / "assets" / "banner.svg").is_file()
+    for readme_name in README_FILES:
+        text = (REPO_ROOT / readme_name).read_text(encoding="utf-8")
+        assert "https://img.shields.io/pypi/v/enterprise-ai-compliance-harness" in text, readme_name
+        assert "pip install enterprise-ai-compliance-harness" in text, readme_name
+        assert 'pip install "enterprise-ai-compliance-harness[all]"' in text, readme_name
+        assert "policies/README.md" in text, readme_name
+        assert "examples/" in text, readme_name
+    english = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "docs/assets/banner.svg" in english
+    docs_index = (REPO_ROOT / "docs" / "index.md").read_text(encoding="utf-8")
+    assert "assets/banner.svg" in docs_index
+
+
 def test_citation_version_matches_package_version() -> None:
     from compliance_harness import __version__
 

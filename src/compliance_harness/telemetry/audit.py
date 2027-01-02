@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from compliance_harness.core.exceptions import AuditIntegrityError
 from compliance_harness.db.tables import AuditEvent
+from compliance_harness.services.webhooks import WebhookDispatcher
 
 GENESIS_HASH = "0" * 64
 
@@ -107,10 +108,12 @@ class AuditLog:
         *,
         signing_key: str | None = None,
         enabled: bool = True,
+        webhooks: WebhookDispatcher | None = None,
     ) -> None:
         self._sessions = session_factory
         self._signing_key = signing_key
         self.enabled = enabled
+        self._webhooks = webhooks
         self._lock = asyncio.Lock()
         self._logger = structlog.get_logger("compliance_harness.audit")
         self._tracer = trace.get_tracer("compliance_harness.audit")
@@ -281,6 +284,17 @@ class AuditLog:
 
     def _invalid(self, count: int, head_hash: str, seq: int, detail: str) -> AuditVerification:
         self._logger.warning("audit_verification_failed", seq=seq, detail=detail)
+        if self._webhooks is not None:
+            self._webhooks.emit(
+                "audit.tamper_detected",
+                {
+                    "seq": seq,
+                    "event_count": count,
+                    "head_hash": head_hash,
+                    "detail": detail,
+                    "signature_mode": self.signature_mode,
+                },
+            )
         return AuditVerification(
             valid=False,
             event_count=count,

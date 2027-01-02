@@ -25,6 +25,7 @@ from compliance_harness.services.reports import (
     build_audit_export,
     build_cbom,
     build_inventory,
+    build_ropa,
     render_audit_export_markdown,
     render_inventory_markdown,
 )
@@ -131,6 +132,38 @@ def serve(
         return
     typer.echo(f"ai-harness listening on http://{bind_host}:{bind_port} (policy {settings.policy_hash[:12]})")
     uvicorn.run(create_app(settings), host=bind_host, port=bind_port, log_level=log_level)
+
+
+@app.command()
+def demo(
+    ctx: typer.Context,
+    host: Annotated[str | None, typer.Option(help="Bind host (default from config).")] = None,
+    port: Annotated[int | None, typer.Option(help="Bind port (default from config).")] = None,
+) -> None:
+    """Start the gateway with a deterministic mock upstream and sample EU AI Act data (no keys, no network)."""
+    import uvicorn
+
+    from compliance_harness.demo import build_demo_settings, prepare_demo_app
+
+    settings = build_demo_settings(config_path=_resolve_config_path(ctx), host=host, port=port)
+    app_instance, summary = asyncio.run(prepare_demo_app(settings))
+    bind_host = host or settings.service.host
+    bind_port = port or settings.service.port
+    typer.echo(
+        f"demo state: {summary['audit_events']} audit events (chain valid: {bool(summary['audit_valid'])}), "
+        f"HITL tickets approved={summary['approved']} pending={summary['pending']} rejected={summary['rejected']}"
+    )
+    typer.echo(f"console: http://{bind_host}:{bind_port}/console/ | API: http://{bind_host}:{bind_port}/api/v1/health")
+    typer.echo("demo mode: deterministic offline mock upstream, auth disabled, no API key required")
+    uvicorn.run(app_instance, host=bind_host, port=bind_port, log_level=settings.service.log_level.lower())
+
+
+@app.command("mcp-serve")
+def mcp_serve(ctx: typer.Context) -> None:
+    """Run a stdio JSON-RPC 2.0 MCP server exposing classify, simulate and audit-verify tools."""
+    from compliance_harness.mcp_server import MCPServer, serve_stdio
+
+    serve_stdio(MCPServer(_load_settings(ctx)))
 
 
 @app.command("check-config")
@@ -375,6 +408,38 @@ def report_audit_export(
     else:
         content = json.dumps(report, indent=2, ensure_ascii=False)
     _emit_report(content, output)
+
+
+async def _ropa_report(settings: PolicyConfig, tenant: str, locale: str | None) -> dict[str, Any]:
+    database = Database(settings.service.database_url)
+    await database.init()
+    try:
+        translator = Translator(default_locale=settings.default_locale, supported_locales=settings.supported_locales)
+        resolved_locale = translator.negotiate(None, locale) if locale else settings.default_locale
+        audit = AuditLog(database.session_factory, signing_key=settings.audit.signing_key, enabled=settings.audit.enabled)
+        policy = TenantPolicyRegistry(settings).policy_for(tenant)
+        return await build_ropa(
+            settings=policy,
+            translator=translator,
+            audit=audit,
+            locale=resolved_locale,
+            tenant_id=tenant,
+        )
+    finally:
+        await database.dispose()
+
+
+@report_app.command("ropa")
+def report_ropa(
+    ctx: typer.Context,
+    out: Annotated[Path | None, typer.Option("--out", "--output", "-o", help="Write the RoPA JSON to this file.")] = None,
+    tenant: Annotated[str, typer.Option("--tenant", help="Tenant id to scope audit counts.")] = "default",
+    locale: Annotated[str | None, typer.Option("--locale", help="Locale: de, en or fr.")] = None,
+) -> None:
+    """Export a GDPR Art. 30 Record of Processing Activities (RoPA) as JSON."""
+    settings = _load_settings(ctx)
+    report = asyncio.run(_ropa_report(settings, tenant, locale))
+    _emit_report(json.dumps(report, indent=2, ensure_ascii=False), out)
 
 
 @report_app.command("cbom")

@@ -1,0 +1,157 @@
+apiVersion: compliance.miladsaraf.com/v1
+kind: PolicyBundle
+metadata:
+  name: healthcare-eu
+  version: "1.0.0"
+  description: "EU healthcare policy pack: medical triage support, strict health-data redaction, high RAG grounding threshold and mandatory human oversight."
+spec:
+  default_locale: en
+  supported_locales: [de, en, fr]
+  default_risk_level: limited_risk
+  default_legal_reference: "Art. 50(1) Regulation (EU) 2024/1689"
+  fail_mode_by_risk:
+    prohibited: closed
+    high_risk: closed
+    limited_risk: open
+    minimal_risk: open
+  system:
+    name: "EU Healthcare Compliance Harness"
+    role: deployer
+    description: "Medical triage support and patient communication with strict health-data redaction."
+  audit:
+    enabled: true
+    store_content: false
+    signing_key_env: "AIH_AUDIT_SIGNING_KEY"
+  adapters:
+    pii:
+      enabled: true
+      fail_mode: closed
+      region: EU
+      restore_in_response: true
+    rag:
+      enabled: true
+      fail_mode: closed
+      min_score: 0.85
+      require_citations: true
+      block_on_injection: true
+    hitl:
+      enabled: true
+      fail_mode: closed
+      directory: "./data/approvals"
+      audit_path: "./data/approvals/audit.jsonl"
+      timeout_seconds: 300.0
+      poll_seconds: 0.2
+      approval_required_risks: [high_risk]
+      signing_key_env: "AIH_HITL_SIGNING_KEY"
+    pqc:
+      enabled: true
+      fail_mode: open
+      scan_root: "src"
+      ignore_dirs: [".git", ".venv", "data", "node_modules"]
+    edge:
+      enabled: false
+      fail_mode: open
+      mode: "balanced"
+  transparency:
+    disclosures:
+      de: >-
+        Diese Antwort wurde von einem KI-System erzeugt (Art. 50 Verordnung (EU) 2024/1689).
+        Prüfen Sie wichtige Inhalte, bevor Sie sich darauf verlassen.
+      en: >-
+        This response comes from an AI system (Art. 50 Regulation (EU) 2024/1689).
+        Review important content before you rely on it.
+      fr: >-
+        Cette réponse a été générée par un système d'IA (art. 50 du règlement (UE) 2024/1689).
+        Vérifiez les contenus importants avant de vous y fier.
+    synthetic_notice:
+      de: >-
+        Dieser Inhalt ist künstlich erzeugt oder manipuliert (Art. 50(2)/(4) Verordnung (EU) 2024/1689).
+      en: >-
+        This content is synthetic or manipulated (Art. 50(2)/(4) Regulation (EU) 2024/1689).
+      fr: >-
+        Ce contenu est généré ou manipulé artificiellement (art. 50, par. 2 et 4, du règlement (UE) 2024/1689).
+  rules:
+    - id: art5_social_scoring
+      risk_level: prohibited
+      category: social_scoring
+      legal_reference: "Art. 5(1)(c) Regulation (EU) 2024/1689"
+      description: "Social scoring of natural persons or groups."
+      patterns:
+        - 'social scor(e|ing)'
+        - 'sozial(es)? scoring'
+    - id: art5_emotion_workplace_education
+      risk_level: prohibited
+      category: emotion_recognition_workplace
+      legal_reference: "Art. 5(1)(f) Regulation (EU) 2024/1689"
+      description: "Emotion recognition in the workplace and education."
+      patterns:
+        - 'emotion recognition .{0,60}(workplace|employees|students|classroom)'
+        - 'detect (employee|student) emotions'
+    - id: annex3_health
+      risk_level: high_risk
+      category: health_medical
+      legal_reference: "Art. 6(1) + Annex I (MDR) Regulation (EU) 2024/1689"
+      description: "Medical diagnosis, triage or treatment support."
+      patterns:
+        - '(diagnos(e|is)|prescri(be|ption)|triage) .{0,40}(patients?|medical|disease|condition)'
+        - 'medical device .{0,40}(decision|diagnosis|diagnostic)'
+        - '(medizinische )?diagnose .{0,40}(patienten|krankheit)'
+    - id: art50_emotion_recognition
+      risk_level: limited_risk
+      category: art50_emotion_recognition
+      legal_reference: "Art. 50(3) Regulation (EU) 2024/1689"
+      description: "Emotion recognition systems outside prohibited contexts."
+      patterns:
+        - 'emotion recognition'
+        - 'emotionserkennung'
+  tools:
+    default_decision: ALLOW
+    high_risk_decision: REQUIRE_APPROVAL
+    rules:
+      - id: tool_bulk_pii_export
+        tool_pattern: '^(export|dump|download)[_.-](patients|customers|users|pii|personal_data|health_data)'
+        decision: BLOCK
+        risk_level: high_risk
+        reason: "Bulk export of patient or health data is blocked (data minimisation)."
+        legal_reference: "GDPR Art. 9 + Art. 5(1)(f)"
+      - id: tool_medication_order
+        tool_pattern: '^(prescribe|medication|order_drug)[_.-]?'
+        decision: REQUIRE_APPROVAL
+        risk_level: high_risk
+        reason: "Medication orders require human clinical approval."
+        legal_reference: "Art. 14 Regulation (EU) 2024/1689"
+      - id: tool_destructive_operation
+        tool_pattern: '^(delete|drop|destroy|wipe|truncate)[_.-]?'
+        decision: BLOCK
+        risk_level: high_risk
+        reason: "Destructive tool operations are blocked by policy."
+        legal_reference: "Art. 14 Regulation (EU) 2024/1689"
+  purposes:
+    - id: health_triage_assistant
+      risk_level: high_risk
+      legal_basis: "Art. 6(1) + Annex I (MDR) Regulation (EU) 2024/1689"
+      requires_dpia: true
+      human_oversight: true
+      data_categories: [health_data, contact_data]
+      name:
+        de: "Medizinische Triage"
+        en: "Medical triage assistant"
+        fr: "Assistant de triage médical"
+      description:
+        de: "Unterstützung medizinischer Triage mit menschlicher Letztentscheidung."
+        en: "Support for medical triage with final human decision."
+        fr: "Aide au triage médical avec décision humaine finale."
+    - id: patient_support
+      risk_level: limited_risk
+      legal_basis: "Art. 6(3) + Art. 50(1) Regulation (EU) 2024/1689"
+      requires_dpia: false
+      human_oversight: false
+      data_categories: [contact_data, appointment_data]
+      name:
+        de: "Patientenunterstützung"
+        en: "Patient support"
+        fr: "Assistance aux patients"
+      description:
+        de: "Beantwortung organisatorischer Patientenfragen mit transparenten KI-Hinweisen."
+        en: "Answering administrative patient questions with transparent AI notices."
+        fr: "Réponse aux questions administratives des patients avec des mentions IA transparentes."

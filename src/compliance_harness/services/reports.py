@@ -161,6 +161,79 @@ def render_audit_export_markdown(report: dict[str, Any], translator: Translator,
     return "\n".join(lines)
 
 
+async def build_ropa(
+    *,
+    settings: PolicyConfig,
+    translator: Translator,
+    audit: AuditLog,
+    locale: str,
+    tenant_id: str,
+) -> dict[str, Any]:
+    """GDPR Art. 30 Record of Processing Activities (RoPA), assembled from the active policy and audit state."""
+    _events, tenant_event_count, verification = await audit.export(limit=1, offset=0, tenant_id=tenant_id)
+    measures = [
+        "Reversible PII redaction before model inference (llm-pii-shield adapter when enabled)",
+        "Hash-only audit trail by default: prompts and responses are stored as SHA-256 digests, not raw text",
+        "SHA-256 hash-chained audit with optional HMAC-SHA256 event signatures",
+        "API key authentication with hashed keys, RBAC roles and tenant isolation",
+        "Per-tenant token-bucket rate limiting and security response headers",
+        "Human-in-the-loop approval queue for high-risk processing (Art. 14)",
+        "RAG grounding, citation and prompt-injection gate for retrieval-augmented processing",
+        "Tool-call governance with argument redaction and approval routing",
+    ]
+    activities: list[dict[str, Any]] = []
+    for purpose in sorted(settings.purposes, key=lambda item: item.id):
+        activities.append(
+            {
+                "id": purpose.id,
+                "name": purpose.localized_name(locale, settings.default_locale),
+                "description": purpose.localized_description(locale, settings.default_locale),
+                "processing_purpose": purpose.localized_description(locale, settings.default_locale),
+                "risk_level": purpose.risk_level,
+                "legal_basis": purpose.legal_basis,
+                "personal_data_categories": list(purpose.data_categories),
+                "data_subject_categories": ["data subjects referenced by the registered purpose"],
+                "requires_dpia": purpose.requires_dpia,
+                "human_oversight": purpose.human_oversight,
+                "security_measures": list(measures),
+                "retention": (
+                    "Configure retention in your organisation; audit records keep hashes only by default "
+                    "(audit.store_content=false)."
+                ),
+            }
+        )
+    return {
+        "report": "ropa",
+        "schema": "gdpr_article30/v1",
+        "regulation": "Regulation (EU) 2016/679 (GDPR) Article 30",
+        "generated_at": datetime.now(UTC).isoformat(),
+        "locale": locale,
+        "tenant_id": tenant_id,
+        "policy_version": settings.policy_version,
+        "policy_hash": settings.policy_hash,
+        "controller": {
+            "name": settings.system.name,
+            "role": settings.system.role,
+            "description": settings.system.description,
+            "contact": "Configure controller identity and data protection officer contact in your own records.",
+        },
+        "processing_activities": activities,
+        "technical_and_organisational_measures": measures,
+        "audit": {
+            "valid": verification.valid,
+            "event_count": verification.event_count,
+            "tenant_event_count": tenant_event_count,
+            "head_hash": verification.head_hash,
+            "signature_mode": verification.signature_mode,
+        },
+        "disclaimer": (
+            "Technical record assembled from runtime configuration and hash-only audit metadata. "
+            "It is not legal advice or a regulatory filing; review and complete it with your data "
+            "protection officer and legal counsel before submission to a supervisory authority."
+        ),
+    }
+
+
 def build_cbom(adapters: AdapterRegistry) -> dict[str, Any]:
     """Run the real pqc-cbom-scan over the configured scan root and return CycloneDX CBOM JSON."""
     adapter = adapters.pqc

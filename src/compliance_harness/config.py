@@ -56,6 +56,31 @@ class RateLimitConfig(BaseModel):
     backend: Literal["memory"] = "memory"
 
 
+class WebhookConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    urls: list[str] = Field(default_factory=list)
+    secret_env: str = "AIH_WEBHOOK_SIGNING_KEY"
+    timeout_seconds: float = Field(default=5.0, gt=0.0)
+    max_retries: int = Field(default=2, ge=0, le=5)
+    events: list[str] = Field(
+        default_factory=lambda: ["art5.blocked", "hitl.pending", "audit.tamper_detected"]
+    )
+
+    @property
+    def signing_key(self) -> str | None:
+        return os.environ.get(self.secret_env) or None
+
+    @field_validator("urls")
+    @classmethod
+    def _validate_urls(cls, value: list[str]) -> list[str]:
+        for url in value:
+            if not url.startswith(("http://", "https://")):
+                raise ValueError(f"webhook url must use http or https: {url}")
+        return value
+
+
 class UpstreamConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -305,6 +330,7 @@ _CONFIG_FIELDS = frozenset(
         "exceptions",
         "auth",
         "rate_limit",
+        "webhooks",
     }
 )
 
@@ -383,6 +409,7 @@ class PolicyConfig(BaseSettings):
     tools: ToolsConfig = Field(default_factory=ToolsConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
     rate_limit: RateLimitConfig = Field(default_factory=RateLimitConfig)
+    webhooks: WebhookConfig = Field(default_factory=WebhookConfig)
     tenant_overrides: dict[str, TenantPolicyOverride] = Field(default_factory=dict)
     exceptions: list[ExceptionRecord] = Field(default_factory=list)
 

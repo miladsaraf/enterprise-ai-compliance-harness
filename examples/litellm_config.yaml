@@ -1,0 +1,13 @@
+# LiteLLM proxy configuration: point model calls at the compliance gateway.
+# Create a key with `ai-harness keys create --tenant default --role client --name litellm`
+# and export AIH_API_KEY=aih_... before starting LiteLLM.
+model_list:
+  - model_name: gpt-4o-mini
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_base: http://127.0.0.1:8080/api/v1
+      api_key: os.environ/AIH_API_KEY
+
+general_settings:
+  # Keep LiteLLM's own logging off the request path; compliance evidence lives in the harness.
+  master_key: os.environ/LITELLM_MASTER_KEY

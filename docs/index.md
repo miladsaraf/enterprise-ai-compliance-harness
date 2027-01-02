@@ -1,6 +1,15 @@
 # Enterprise AI Compliance Harness
 
+![Enterprise AI Compliance Harness architecture banner](assets/banner.svg)
+
 Documentation for the self-hosted EU AI Act and GDPR runtime enforcement gateway.
+
+Start with zero keys and zero network calls:
+
+```bash
+pip install enterprise-ai-compliance-harness
+ai-harness demo   # console at http://127.0.0.1:8080/console/
+```
 
 - [Architecture](architecture.md)
 - [EU AI Act Mapping](eu-ai-act-mapping.md)
@@ -11,10 +20,12 @@ Documentation for the self-hosted EU AI Act and GDPR runtime enforcement gateway
 - [Benchmarks](benchmarks.md)
 - [Runbook](runbook.md)
 
+Industry policy packs live in [`policies/`](https://github.com/miladsaraf/enterprise-ai-compliance-harness/tree/main/policies) (banking, HR recruitment, healthcare, SaaS support and minimal GDPR). Framework integration examples (OpenAI Python SDK, LangChain, LiteLLM and CrewAI-style agents) live in [`examples/`](https://github.com/miladsaraf/enterprise-ai-compliance-harness/tree/main/examples). The built-in MCP server starts with `ai-harness mcp-serve` and exposes `classify_eu_ai_act`, `simulate_policy` and `verify_audit_chain`.
+
 Project governance files live in the repository root: [README](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/README.md), [SECURITY](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/SECURITY.md), [CONTRIBUTING](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/CONTRIBUTING.md), [CODE_OF_CONDUCT](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/CODE_OF_CONDUCT.md) and [CHANGELOG](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/CHANGELOG.md).
 
 Readme languages: [English](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/README.md) · [Deutsch](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/README.de.md) · [Français](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/README.fr.md) · [Italiano](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/README.it.md) · [Español](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/README.es.md).
 
-Interactive demos without a model or API key: `hf_space/` (Gradio Space source) and the Web Console at `/console/` with one-click EU AI Act sample scenarios. Machine-readable project index: [llms.txt](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/llms.txt). Citation metadata: [CITATION.cff](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/CITATION.cff).
+Interactive demos without a model or API key: `ai-harness demo`, `hf_space/` (Gradio Space source) and the Web Console at `/console/` with one-click EU AI Act sample scenarios. Machine-readable project index: [llms.txt](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/llms.txt). Citation metadata: [CITATION.cff](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/CITATION.cff).
 
 > **Disclaimer:** This software is a technical runtime enforcement and evidence layer. It is not legal advice, a legal opinion, or a regulatory certification.

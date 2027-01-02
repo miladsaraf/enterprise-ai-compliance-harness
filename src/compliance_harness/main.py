@@ -45,6 +45,7 @@ from compliance_harness.services.policy_simulator import PolicySimulator
 from compliance_harness.services.router import ComplianceRouter, UpstreamClient
 from compliance_harness.services.security import ApiKeyService, Principal, TokenBucketRateLimiter
 from compliance_harness.services.tools import ToolGovernanceService
+from compliance_harness.services.webhooks import WebhookDispatcher
 from compliance_harness.telemetry.audit import AuditLog, configure_logging, setup_tracing
 from compliance_harness.telemetry.metrics import HarnessMetrics
 
@@ -124,8 +125,10 @@ class AppContainer:
     rate_limiter: TokenBucketRateLimiter
     metrics: HarnessMetrics
     simulator: PolicySimulator
+    webhooks: WebhookDispatcher
 
     async def aclose(self) -> None:
+        await self.webhooks.aclose()
         await self.upstream.aclose()
         await self.database.dispose()
 
@@ -134,6 +137,7 @@ def build_container(
     settings: PolicyConfig,
     *,
     upstream_transport: httpx.AsyncBaseTransport | None = None,
+    webhook_transport: httpx.AsyncBaseTransport | None = None,
 ) -> AppContainer:
     translator = Translator(default_locale=settings.default_locale, supported_locales=settings.supported_locales)
     classifier = RiskClassifier(
@@ -146,7 +150,13 @@ def build_container(
     adapters = build_adapters(settings)
     pii = PIIShieldService(adapters.pii)
     database = Database(settings.service.database_url)
-    audit = AuditLog(database.session_factory, signing_key=settings.audit.signing_key, enabled=settings.audit.enabled)
+    webhooks = WebhookDispatcher(settings.webhooks, transport=webhook_transport)
+    audit = AuditLog(
+        database.session_factory,
+        signing_key=settings.audit.signing_key,
+        enabled=settings.audit.enabled,
+        webhooks=webhooks,
+    )
     transparency = TransparencyService(settings.transparency, default_locale=settings.default_locale)
     upstream = UpstreamClient(
         base_url=settings.upstream.base_url,
@@ -160,6 +170,7 @@ def build_container(
         audit,
         timeout_seconds=settings.adapters.hitl.timeout_seconds,
         metrics=metrics,
+        webhooks=webhooks,
     )
     router = ComplianceRouter(
         policy=settings,
@@ -173,6 +184,7 @@ def build_container(
         approvals=approvals,
         policies=policies,
         metrics=metrics,
+        webhooks=webhooks,
     )
     tools = ToolGovernanceService(
         policy=settings,
@@ -216,6 +228,7 @@ def build_container(
         rate_limiter=rate_limiter,
         metrics=metrics,
         simulator=simulator,
+        webhooks=webhooks,
     )
 
 
@@ -341,10 +354,15 @@ def create_app(
     settings: PolicyConfig | None = None,
     *,
     upstream_transport: httpx.AsyncBaseTransport | None = None,
+    webhook_transport: httpx.AsyncBaseTransport | None = None,
     config_path: str | Path | None = None,
 ) -> FastAPI:
     resolved_settings = settings or PolicyConfig.load(config_path)
-    container = build_container(resolved_settings, upstream_transport=upstream_transport)
+    container = build_container(
+        resolved_settings,
+        upstream_transport=upstream_transport,
+        webhook_transport=webhook_transport,
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> Any:

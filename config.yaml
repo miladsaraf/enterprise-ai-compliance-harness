@@ -48,6 +48,16 @@ rate_limit:
   burst: 30
   backend: memory
 
+# Optional HMAC-SHA256-signed alert webhooks for compliance events.
+# Payloads contain metadata only (no prompts or PII). Signing secret comes from AIH_WEBHOOK_SIGNING_KEY.
+webhooks:
+  enabled: false
+  urls: []
+  secret_env: "AIH_WEBHOOK_SIGNING_KEY"
+  timeout_seconds: 5.0
+  max_retries: 2
+  events: [art5.blocked, hitl.pending, audit.tamper_detected]
+
 adapters:
   pii:
     enabled: true

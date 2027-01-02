@@ -2,6 +2,20 @@
 
 All notable changes to the Enterprise AI Compliance Harness are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.2.0]
+
+### Added
+
+- **One-command demo mode:** `ai-harness demo` starts the real gateway with a deterministic in-process mock upstream, preloads sample EU AI Act data (Art. 5 block, Art. 50 synthetic disclosure, PII redaction, RAG grounding verdict and approved/pending/rejected Art. 14 tickets) and serves `/console/` with zero API keys, zero Docker and no external network calls. Each start resets the demo state.
+- **Industry policy pack library (`policies/`):** five validated `PolicyBundle` files — `banking-eu.yaml`, `hr-recruitment-eu.yaml`, `healthcare-eu.yaml`, `saas-support-eu.yaml` and `minimal-gdpr.yaml` — each checked by `ai-harness policy validate` in CI and pytest, with a quick selector in `policies/README.md`.
+- **Framework integration examples (`examples/`):** `openai_sdk.py`, `langchain_example.py`, `crewai_or_agents.py` and `litellm_config.yaml`, syntax-checked in pytest.
+- **Built-in MCP server:** `ai-harness mcp-serve` exposes a stdlib JSON-RPC 2.0 stdio server with three tools: `classify_eu_ai_act`, `simulate_policy` (dry run with redacted PII preview) and `verify_audit_chain`. No mandatory extra dependency; tool responses never echo raw prompts or PII.
+- **Signed alert webhooks:** optional `webhooks:` config section delivers `art5.blocked`, `hitl.pending` and `audit.tamper_detected` events asynchronously with `X-Harness-Signature` (HMAC-SHA256 over timestamp and body), `X-Harness-Timestamp`, timeouts, bounded retries and metadata-only payloads (no prompts or PII).
+- **GDPR Art. 30 RoPA export:** `GET /api/v1/reports/ropa` (tenant scoped) and `ai-harness report ropa --out <path>`, plus `ropa_article30.json` inside the signed compliance evidence pack.
+- **Keyless container image signing:** the release workflow signs the GHCR image digest with Sigstore Cosign (`id-token: write` scoped to the container job). Verification command documented in `README.md` and `docs/security-and-rbac.md`.
+- **Visual and adoption polish:** `docs/assets/banner.svg` hero banner embedded in the README and docs home, a "Who is this for?" table, and PyPI-first Quickstart install lines across all five READMEs.
+- **Tests:** `tests/test_demo.py`, `tests/test_policy_packs.py`, `tests/test_examples.py`, `tests/test_mcp_server.py`, `tests/test_webhooks.py` and `tests/test_ropa.py`.
+
 ## [1.1.0]
 
 ### Added

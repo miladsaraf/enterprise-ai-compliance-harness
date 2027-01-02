@@ -24,11 +24,17 @@ L'harness si colloca davanti a qualsiasi endpoint di modello compatibile OpenAI 
 # Installazione (versione PyPI)
 pip install enterprise-ai-compliance-harness
 
-# Locale (Python 3.12+, uv)
-uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[all]"
+# Facoltativo: installa tutti gli adattatori dell'ecosistema (PII, RAG, HITL, PQC, edge)
+pip install "enterprise-ai-compliance-harness[all]"
+
+# Demo con un solo comando, senza chiavi: upstream simulato offline e dati di esempio
+# Console: http://127.0.0.1:8080/console/  |  API: http://127.0.0.1:8080/api/v1/health
+ai-harness demo
+
+# Gateway di produzione (upstream compatibile OpenAI)
 export OPENAI_API_KEY=sk-... UPSTREAM_BASE_URL=https://api.openai.com/v1
-.venv/bin/ai-harness --config config.yaml check-config
-.venv/bin/ai-harness --config config.yaml serve   # API :8080, console su /console/
+ai-harness --config config.yaml check-config
+ai-harness --config config.yaml serve   # API :8080, console su /console/
 
 # Docker Compose (app + PostgreSQL 16 + OpenTelemetry Collector + Jaeger)
 cp .env.example .env && docker compose up --build
@@ -47,6 +53,18 @@ with ComplianceGateway("http://127.0.0.1:8080") as gateway:
 pip install -r hf_space/requirements.txt && python hf_space/app.py
 ```
 
+Sviluppi da un checkout sorgente (solo contributori)? Vedi [CONTRIBUTING.md](CONTRIBUTING.md) per l'installazione modificabile (`uv pip install -e ".[all,dev]"`).
+
+---
+
+## A chi è rivolto?
+
+| Pubblico | Vantaggi |
+| --- | --- |
+| Ingegneri piattaforma e IA | `base_url` compatibile OpenAI, demo con un comando, esempi SDK e framework, server MCP integrato e simulatore di policy |
+| Team sicurezza e GRC | Blocco art. 5 a runtime, approvazione umana art. 14, redazione reversibile dei dati personali, audit concatenato, RoPA art. 30 GDPR, pacchetti di evidenza firmati, webhook firmati e immagini container firmate senza chiave |
+| Architetti enterprise | Gateway self-hosted su SQLite o PostgreSQL, chart Helm, OpenTelemetry e Prometheus, pacchetti di policy versionati per banche, HR, sanità, supporto SaaS e GDPR minimale |
+
 ---
 
 ## Architettura
@@ -55,7 +73,9 @@ Client, console o SDK attraversano il middleware di sicurezza (autenticazione, R
 
 ---
 
-## Contenuto della v1.1.0
+## Contenuto della v1.2.0
+
+**Novità v1.2.0:** `ai-harness demo` (demo senza chiavi né rete), cinque pacchetti di policy settoriali validati in [`policies/`](policies/README.md), esempi di integrazione in [`examples/`](examples/), server MCP integrato (`ai-harness mcp-serve`), webhook di avviso firmati (`art5.blocked`, `hitl.pending`, `audit.tamper_detected`), RoPA art. 30 GDPR (`GET /api/v1/reports/ropa`, `ai-harness report ropa`, `ropa_article30.json` nel pacchetto di evidenza) e firma Cosign senza chiave dell'immagine GHCR.
 
 | Area | Capacità |
 | --- | --- |

@@ -2,6 +2,8 @@
 
 # Enterprise AI Compliance Harness
 
+![Enterprise AI Compliance Harness architecture banner](docs/assets/banner.svg)
+
 [![CI](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml)
 [![Release](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/release.yml/badge.svg)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/releases/latest)
 [![Docs](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/docs.yml/badge.svg)](https://miladsaraf.github.io/enterprise-ai-compliance-harness/)
@@ -24,11 +26,17 @@ The harness sits in front of any OpenAI-compatible model endpoint and enforces A
 # Install (PyPI release)
 pip install enterprise-ai-compliance-harness
 
-# Local (Python 3.12+, uv)
-uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[all]"
+# Optional: install all ecosystem adapters (PII, RAG, HITL, PQC, edge)
+pip install "enterprise-ai-compliance-harness[all]"
+
+# One-command zero-key demo: offline mock upstream + sample EU AI Act data
+# Console: http://127.0.0.1:8080/console/  |  API: http://127.0.0.1:8080/api/v1/health
+ai-harness demo
+
+# Production gateway (OpenAI-compatible upstream)
 export OPENAI_API_KEY=sk-... UPSTREAM_BASE_URL=https://api.openai.com/v1
-.venv/bin/ai-harness --config config.yaml check-config
-.venv/bin/ai-harness --config config.yaml serve   # API :8080, console at /console/
+ai-harness --config config.yaml check-config
+ai-harness --config config.yaml serve   # API :8080, console at /console/
 
 # Docker Compose (app + PostgreSQL 16 + OpenTelemetry Collector + Jaeger)
 cp .env.example .env && docker compose up --build
@@ -46,6 +54,18 @@ with ComplianceGateway("http://127.0.0.1:8080") as gateway:
 # Zero-LLM playground (Hugging Face Space source in hf_space/)
 pip install -r hf_space/requirements.txt && python hf_space/app.py
 ```
+
+Developing from a source checkout (contributors only)? See [CONTRIBUTING.md](CONTRIBUTING.md) for the editable install (`uv pip install -e ".[all,dev]"`).
+
+---
+
+## Who is this for?
+
+| Audience | What you get |
+| --- | --- |
+| Platform and AI engineers | Drop-in OpenAI-compatible `base_url`, one-command `ai-harness demo`, copy-paste SDK and framework examples, built-in MCP server and a dry-run policy simulator |
+| Security and GRC teams | Runtime Art. 5 blocking, Art. 14 human approval, reversible PII redaction, hash-chained audit, GDPR Art. 30 RoPA, signed evidence packs, signed alert webhooks and keyless signed container images |
+| Enterprise architects | Self-hosted gateway on SQLite or PostgreSQL, Helm chart, OpenTelemetry and Prometheus, versioned policy bundles for banking, HR, healthcare, SaaS support and minimal GDPR |
 
 ---
 
@@ -71,10 +91,12 @@ More detail: [docs/architecture.md](docs/architecture.md). Full documentation si
 
 ---
 
-## What is in v1.1.0
+## What is in v1.2.0
 
 | Area | Capability |
 | --- | --- |
+| Adoption | `ai-harness demo` zero-key offline demo, five industry policy packs in `policies/`, framework examples in `examples/`, built-in MCP server (`ai-harness mcp-serve`) with `classify_eu_ai_act`, `simulate_policy` and `verify_audit_chain` |
+| Enterprise trust | Optional HMAC-SHA256-signed alert webhooks for `art5.blocked`, `hitl.pending` and `audit.tamper_detected`; GDPR Art. 30 RoPA (`GET /api/v1/reports/ropa`, `ai-harness report ropa`, `ropa_article30.json` in the evidence pack); keyless Cosign-signed GHCR image |
 | Gateway | `POST /api/v1/chat/completions` (OpenAI-compatible, localized `compliance` block and headers), real `stream: true` SSE with pre-stream gates and placeholder-safe PII restoration |
 | Security | Hashed API keys (`ai-harness keys create/list/revoke`), constant-time digest checks, roles `admin`/`reviewer`/`auditor`/`client`, `auth.mode: disabled \| required`, tenant isolation on audit, approvals, tools and reports, token-bucket rate limiting, security headers; presented invalid or revoked keys are rejected even when auth mode is disabled |
 | Policy as code | Versioned `PolicyBundle` YAML, Pydantic validation, regex/keyword hooks, tool rules, tenant overrides, Art. 6(3) exception records; `policy validate \| diff \| hash`; dry-run `POST /api/v1/policy/simulate` |
@@ -105,6 +127,32 @@ Five companion packages are optional extras (`pii`, `rag`, `hitl`, `pqc`, `edge`
 | `agent-approval` | `hitl` | Human-in-the-loop gate and filesystem bridge backing the approval queue |
 | `pqc-cbom-scan` | `pqc` | Post-quantum cryptography scan rendered as CycloneDX CBOM in reports and evidence packs |
 | `llm-edge-runtime` | `edge` | Edge/budget-aware runtime adapter for model routing decisions |
+
+---
+
+## Industry policy packs and framework integrations
+
+Five validated `PolicyBundle` files live in [`policies/`](policies/README.md):
+
+| Pack | File | Focus |
+| --- | --- | --- |
+| Banking (EU) | [`policies/banking-eu.yaml`](policies/banking-eu.yaml) | Credit scoring, fraud/AML review, Annex III human oversight, strict PII |
+| HR & Recruitment (EU) | [`policies/hr-recruitment-eu.yaml`](policies/hr-recruitment-eu.yaml) | CV screening, interview scoring, mandatory human review |
+| Healthcare (EU) | [`policies/healthcare-eu.yaml`](policies/healthcare-eu.yaml) | Triage support, strict health-data redaction, high grounding threshold |
+| SaaS Support (EU) | [`policies/saas-support-eu.yaml`](policies/saas-support-eu.yaml) | Customer support chatbot, Art. 50 disclosure, balanced latency |
+| Minimal GDPR | [`policies/minimal-gdpr.yaml`](policies/minimal-gdpr.yaml) | Lightweight GDPR + PII + audit trail starter |
+
+Validate and run any pack with `ai-harness policy validate policies/banking-eu.yaml` and `ai-harness --config policies/banking-eu.yaml serve`. Copy-paste integration examples for the OpenAI Python SDK, LangChain, LiteLLM and CrewAI-style agents live in [`examples/`](examples/): `openai_sdk.py`, `langchain_example.py`, `crewai_or_agents.py` and `litellm_config.yaml`.
+
+## Verify the signed container image
+
+Release images are signed keyless with Sigstore Cosign in GitHub Actions. Verify a release tag:
+
+```bash
+cosign verify ghcr.io/miladsaraf/enterprise-ai-compliance-harness:v1.2.0 \
+  --certificate-identity-regexp '^https://github\.com/miladsaraf/enterprise-ai-compliance-harness/\.github/workflows/release\.yml@refs/tags/v.*$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
 
 ---
 
@@ -178,6 +226,9 @@ Other languages: [Deutsch](README.de.md) · [Français](README.fr.md) · [Italia
 | Docker | Docker CLI was not available on the development machine, so the image and Compose stack were not run locally; CI validates YAML and the release workflow builds and publishes the image |
 | Web Console | Requires JavaScript; served same-origin without external assets; intended as an operator console, not a multi-user identity provider (API keys only) |
 | Playground | `hf_space/` is validated by unit tests on its handlers; the hosted Space UI itself is not deployed or visually checked from this repository |
+| Demo mode | `ai-harness demo` uses an in-process deterministic mock upstream and SQLite; it is for local evaluation, not production traffic |
+| Webhooks | Delivery is asynchronous and best effort with bounded retries and no dead-letter queue; payloads contain event metadata only, never prompts or PII |
+| MCP server | `ai-harness mcp-serve` uses stdio JSON-RPC 2.0 and exposes read/simulate tools only; it does not call a model or change audit state |
 | Benchmarks | In-process ASGI numbers measure framework and pipeline overhead with a deterministic mock upstream; they exclude real model and network latency |
 
 ---

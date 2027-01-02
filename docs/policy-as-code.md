@@ -24,6 +24,25 @@ spec:
 
 `metadata.version` becomes the effective `policy_version` when no explicit version is given. Any custom keys are rejected by the Pydantic schema if they are not part of the model.
 
+## Industry policy packs
+
+Five ready-to-validate `PolicyBundle` files ship in [`policies/`](https://github.com/miladsaraf/enterprise-ai-compliance-harness/tree/main/policies) and are validated by `ai-harness policy validate` in CI and pytest:
+
+| Pack | File | Focus |
+| --- | --- | --- |
+| Banking (EU) | [`banking-eu.yaml`](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/policies/banking-eu.yaml) | Credit scoring, fraud/AML review, Annex III human oversight, strict PII |
+| HR & Recruitment (EU) | [`hr-recruitment-eu.yaml`](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/policies/hr-recruitment-eu.yaml) | CV screening, interview scoring, mandatory human review |
+| Healthcare (EU) | [`healthcare-eu.yaml`](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/policies/healthcare-eu.yaml) | Triage support, strict health-data redaction, high grounding threshold |
+| SaaS Support (EU) | [`saas-support-eu.yaml`](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/policies/saas-support-eu.yaml) | Customer support chatbot, Art. 50 disclosure, balanced latency |
+| Minimal GDPR | [`minimal-gdpr.yaml`](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/policies/minimal-gdpr.yaml) | Lightweight GDPR + PII + audit trail starter |
+
+```bash
+ai-harness policy validate policies/banking-eu.yaml
+ai-harness --config policies/banking-eu.yaml serve
+```
+
+Fork a pack, bump `metadata.version` and review the diff with `ai-harness policy diff` before deployment. Packs are configurable engineering defaults, not a legal determination. A quick selector is in [`policies/README.md`](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/policies/README.md).
+
 ## Validation
 
 ```bash

@@ -12,6 +12,7 @@ from compliance_harness.services.reports import (
     build_audit_export,
     build_cbom,
     build_inventory,
+    build_ropa,
     render_audit_export_markdown,
     render_inventory_markdown,
 )
@@ -68,6 +69,25 @@ async def audit_export_report(
             render_audit_export_markdown(report, container.translator, resolved),
             media_type="text/markdown; charset=utf-8",
         )
+    return JSONResponse(content=report)
+
+
+@router.get("/ropa", summary="GDPR Art. 30 Record of Processing Activities (tenant scoped)")
+async def ropa_report(
+    request: Request,
+    principal: AuditorRole,
+    container: Container,
+    locale: str | None = None,
+) -> JSONResponse:
+    resolved = container.translator.negotiate(request.headers.get("accept-language"), locale)
+    settings = container.policies.policy_for(principal.tenant_id)
+    report = await build_ropa(
+        settings=settings,
+        translator=container.translator,
+        audit=container.audit,
+        locale=resolved,
+        tenant_id=principal.tenant_id,
+    )
     return JSONResponse(content=report)
 
 

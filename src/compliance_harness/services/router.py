@@ -43,6 +43,7 @@ from compliance_harness.services.adapters import AdapterRegistry, OptionalAdapte
 from compliance_harness.services.approvals import ApprovalService
 from compliance_harness.services.pii_shield import PIIShieldService, StreamRestorer
 from compliance_harness.services.policy_bundle import TenantPolicyRegistry
+from compliance_harness.services.webhooks import WebhookDispatcher
 from compliance_harness.telemetry.audit import AuditLog
 from compliance_harness.telemetry.metrics import HarnessMetrics
 
@@ -197,6 +198,7 @@ class ComplianceRouter:
         approvals: ApprovalService | None = None,
         policies: TenantPolicyRegistry | None = None,
         metrics: HarnessMetrics | None = None,
+        webhooks: WebhookDispatcher | None = None,
     ) -> None:
         self._policy = policy
         self._classifier = classifier
@@ -209,6 +211,7 @@ class ComplianceRouter:
         self._approvals = approvals
         self._policies = policies or TenantPolicyRegistry(policy)
         self._metrics = metrics
+        self._webhooks = webhooks
 
     def _observe_upstream(self, started: float) -> None:
         if self._metrics is not None:
@@ -270,6 +273,18 @@ class ComplianceRouter:
                 risk_level=risk,
                 tenant_id=tenant_id,
             )
+            if self._webhooks is not None:
+                self._webhooks.emit(
+                    "art5.blocked",
+                    {
+                        "request_id": request_id,
+                        "tenant_id": tenant_id,
+                        "risk_level": risk,
+                        "category": classification.category,
+                        "rule_ids": rule_ids,
+                        "model": model_name,
+                    },
+                )
             raise PolicyViolationError(
                 params={"rule_ids": ", ".join(rule_ids) or classification.category},
                 details={
@@ -488,6 +503,19 @@ class ComplianceRouter:
                 risk_level=risk,
                 tenant_id=tenant_id,
             )
+            if self._webhooks is not None:
+                self._webhooks.emit(
+                    "art5.blocked",
+                    {
+                        "request_id": request_id,
+                        "tenant_id": tenant_id,
+                        "risk_level": risk,
+                        "category": classification.category,
+                        "rule_ids": rule_ids,
+                        "model": model_name,
+                        "stream": True,
+                    },
+                )
             raise PolicyViolationError(
                 params={"rule_ids": ", ".join(rule_ids) or classification.category},
                 details={

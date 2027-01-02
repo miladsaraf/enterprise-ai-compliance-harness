@@ -21,14 +21,20 @@ Das Harness sitzt vor jedem OpenAI-kompatiblen Modell-Endpunkt und setzt Pflicht
 ## Schnellstart
 
 ```bash
-# Lokale Installation (PyPI Release)
+# Installation (PyPI Release)
 pip install enterprise-ai-compliance-harness
 
-# Lokal (Python 3.12+, uv)
-uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[all]"
+# Optional: alle Ökosystem-Adapter installieren (PII, RAG, HITL, PQC, Edge)
+pip install "enterprise-ai-compliance-harness[all]"
+
+# Demo mit einem Befehl, ohne API-Schlüssel: Offline-Mock-Upstream und Beispieldaten
+# Konsole: http://127.0.0.1:8080/console/  |  API: http://127.0.0.1:8080/api/v1/health
+ai-harness demo
+
+# Produktions-Gateway (OpenAI-kompatibler Upstream)
 export OPENAI_API_KEY=sk-... UPSTREAM_BASE_URL=https://api.openai.com/v1
-.venv/bin/ai-harness --config config.yaml check-config
-.venv/bin/ai-harness --config config.yaml serve   # API :8080, Konsole unter /console/
+ai-harness --config config.yaml check-config
+ai-harness --config config.yaml serve   # API :8080, Konsole unter /console/
 
 # Docker Compose (App + PostgreSQL 16 + OpenTelemetry Collector + Jaeger)
 cp .env.example .env && docker compose up --build
@@ -47,6 +53,18 @@ with ComplianceGateway("http://127.0.0.1:8080") as gateway:
 pip install -r hf_space/requirements.txt && python hf_space/app.py
 ```
 
+Entwickeln aus einem Quellcode-Checkout (nur für Mitwirkende)? Siehe [CONTRIBUTING.md](CONTRIBUTING.md) für die editierbare Installation (`uv pip install -e ".[all,dev]"`).
+
+---
+
+## Für wen ist das?
+
+| Zielgruppe | Nutzen |
+| --- | --- |
+| Plattform- und KI-Ingenieure | OpenAI-kompatible `base_url`, Demo mit einem Befehl, Beispiele für SDK und Frameworks, integrierter MCP-Server und Richtlinien-Simulator |
+| Security- und GRC-Teams | Art.-5-Sperre zur Laufzeit, menschliche Freigabe nach Art. 14, reversible PII-Redaktion, Hashketten-Audit, GDPR-Art.-30-RoPA, signierte Evidenzpakete, signierte Webhooks und schlüssellos signierte Container-Images |
+| Enterprise-Architekten | Selbst gehostetes Gateway auf SQLite oder PostgreSQL, Helm-Chart, OpenTelemetry und Prometheus sowie versionierte Richtlinienpakete für Banking, HR, Gesundheitswesen, SaaS-Support und minimales GDPR |
+
 ---
 
 ## Architektur
@@ -55,7 +73,9 @@ Client, Konsole oder SDK durchlaufen die Security-Middleware (Authentifizierung,
 
 ---
 
-## Funktionsumfang von v1.1.0
+## Funktionsumfang von v1.2.0
+
+**Neu in v1.2.0:** `ai-harness demo` (Demo ohne Schlüssel und ohne Netzwerk), fünf validierte Branchen-Richtlinienpakete in [`policies/`](policies/README.md), Integrationsbeispiele in [`examples/`](examples/), integrierter MCP-Server (`ai-harness mcp-serve`), signierte Alarm-Webhooks (`art5.blocked`, `hitl.pending`, `audit.tamper_detected`), GDPR-Art.-30-RoPA (`GET /api/v1/reports/ropa`, `ai-harness report ropa`, `ropa_article30.json` im Evidenzpaket) und schlüssellose Cosign-Signatur des GHCR-Images.
 
 | Bereich | Funktion |
 | --- | --- |

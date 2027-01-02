@@ -70,6 +70,47 @@ Defaults that limit data exposure:
 - Audit write failures return a generic error detail (`audit append failed`) without echoing raw database exception text, which could contain bound parameters or stored content.
 - Mid-stream client aborts append a `stream_aborted` audit event under an asyncio shield, so the stream ends with a valid chain.
 
+## Alert webhooks
+
+Optional HMAC-SHA256-signed webhooks deliver compliance events without blocking the request path. Configure them in `config.yaml`:
+
+```yaml
+webhooks:
+  enabled: true
+  urls: ["https://alerts.example.com/harness"]
+  secret_env: "AIH_WEBHOOK_SIGNING_KEY"
+  timeout_seconds: 5.0
+  max_retries: 2
+  events: [art5.blocked, hitl.pending, audit.tamper_detected]
+```
+
+- Events: `art5.blocked` (Art. 5 prohibited request), `hitl.pending` (Art. 14 approval ticket opened) and `audit.tamper_detected` (hash-chain verification failure).
+- Headers: `X-Harness-Event`, `X-Harness-Timestamp` and `X-Harness-Signature: sha256=<hex>`, where the HMAC-SHA256 is computed over `<timestamp>.<raw body>` with the secret from `AIH_WEBHOOK_SIGNING_KEY`.
+- Payloads contain event metadata only (request/ticket ids, tenant, risk tier, rule ids, model). Raw prompts, responses, PII and free-text fields are removed before delivery.
+- Delivery is asynchronous with a bounded timeout and bounded retries per URL; failures are logged and never block or fail the API request.
+
+Verify a signature in Python:
+
+```python
+import hashlib
+import hmac
+
+expected = "sha256=" + hmac.new(secret.encode(), timestamp.encode() + b"." + body, hashlib.sha256).hexdigest()
+assert hmac.compare_digest(expected, request.headers["X-Harness-Signature"])
+```
+
+## Container image signing (keyless Cosign)
+
+Release tags sign the published GHCR image digest with Sigstore Cosign in keyless mode (GitHub OIDC, `id-token: write` scoped to the container job). Verify an image before deploying:
+
+```bash
+cosign verify ghcr.io/miladsaraf/enterprise-ai-compliance-harness:v1.2.0 \
+  --certificate-identity-regexp '^https://github\.com/miladsaraf/enterprise-ai-compliance-harness/\.github/workflows/release\.yml@refs/tags/v.*$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+Pin deployments to the verified digest (the signature covers the digest) and keep `provenance: true` and SBOM attestations enabled.
+
 ## Hardening checklist
 
 1. Set `auth.mode: required` and create bootstrap admin keys with `ai-harness keys create`.
