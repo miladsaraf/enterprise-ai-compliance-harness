@@ -1,5 +1,9 @@
 **[English](README.md)** | [Deutsch](README.de.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Español](README.es.md)
 
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="Enterprise AI Compliance Harness logo" width="460">
+</p>
+
 # Enterprise AI Compliance Harness
 
 ![Enterprise AI Compliance Harness architecture banner](docs/assets/banner.svg)
@@ -115,7 +119,7 @@ All screenshots below were captured from a live `ai-harness demo` server and the
 
 ![CLI verification demo](docs/assets/cli-demo.svg)
 
-Architecture diagram: [docs/assets/architecture.svg](docs/assets/architecture.svg). Social preview: [docs/assets/social-preview.svg](docs/assets/social-preview.svg).
+Architecture diagram: [docs/assets/architecture.svg](docs/assets/architecture.svg). Brand assets: [docs/assets/logo.svg](docs/assets/logo.svg) and [docs/assets/logo-mark.svg](docs/assets/logo-mark.svg). Social preview: [docs/assets/social-preview.svg](docs/assets/social-preview.svg).
 
 Full documentation site: <https://miladsaraf.github.io/enterprise-ai-compliance-harness/>.
 

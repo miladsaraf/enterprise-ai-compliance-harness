@@ -14,7 +14,15 @@ NODE = shutil.which("node")
 
 
 def test_interactive_playground_assets_exist() -> None:
-    for name in ("playground.html", "playground.css", "playground.js", "architecture.svg", "social-preview.svg"):
+    for name in (
+        "playground.html",
+        "playground.css",
+        "playground.js",
+        "architecture.svg",
+        "social-preview.svg",
+        "logo.svg",
+        "logo-mark.svg",
+    ):
         assert (ASSETS / name).is_file(), f"missing docs/assets/{name}"
     assert (REPO_ROOT / "docs" / "playground.md").is_file()
 
@@ -25,6 +33,7 @@ def test_playground_is_self_contained() -> None:
     js = (ASSETS / "playground.js").read_text(encoding="utf-8")
     assert 'href="playground.css"' in html
     assert 'src="playground.js"' in html
+    assert 'src="logo-mark.svg"' in html
     assert "data-locale=\"de\"" in html
     assert "data-locale=\"es\"" in html
     for name, text in (("playground.html", html), ("playground.css", css), ("playground.js", js)):
@@ -43,6 +52,9 @@ def test_social_preview_dimensions() -> None:
     assert 'height="640"' in svg
     assert 'viewBox="0 0 1280 640"' in svg
     assert "Enterprise AI" in svg
+    logo = (ASSETS / "logo.svg").read_text(encoding="utf-8")
+    assert "Enterprise AI Compliance Harness" in logo
+    assert "linearGradient" in logo
     architecture = (ASSETS / "architecture.svg").read_text(encoding="utf-8")
     assert "viewBox=" in architecture
     assert "Hash-chained audit" in architecture

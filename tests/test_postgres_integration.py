@@ -78,7 +78,13 @@ async def test_postgres_app_journey() -> None:
             "rate_limit": {"enabled": False},
             "adapters": {
                 "pqc": {"scan_root": str(REPO_ROOT / "src")},
-                "hitl": {"directory": "/tmp/aih-pg-approvals", "audit_path": "/tmp/aih-pg-approvals/audit.jsonl"},
+                "hitl": {
+                    "directory": "/tmp/aih-pg-approvals",
+                    "audit_path": "/tmp/aih-pg-approvals/audit.jsonl",
+                    # Keep the pending-approval path fast: the gateway returns 202 after this timeout.
+                    "timeout_seconds": 1.0,
+                    "poll_seconds": 0.05,
+                },
             },
         },
     )

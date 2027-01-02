@@ -32,6 +32,7 @@ async def test_console_index_is_served(harness: Harness) -> None:
     assert '<html lang="de"' in html
     assert 'href="/console/styles.css"' in html
     assert 'src="/console/app.js"' in html
+    assert 'src="/console/logo-mark.svg"' in html
     assert 'id="approval-filter"' in html
     assert 'id="verify-audit"' in html
 
@@ -53,6 +54,11 @@ async def test_console_static_assets_load(harness: Harness) -> None:
     assert js.status_code == 200
     assert "javascript" in js.headers["content-type"]
     assert '"use strict"' in js.text
+
+    logo = await harness.client.get("/console/logo-mark.svg")
+    assert logo.status_code == 200
+    assert "image/svg+xml" in logo.headers["content-type"]
+    assert "linearGradient" in logo.text
 
 
 async def test_console_uses_only_real_endpoints(harness: Harness) -> None:

@@ -770,6 +770,7 @@
     });
     el("theme-toggle").addEventListener("click", () => {
       state.theme = state.theme === "dark" ? "light" : "dark";
+      if (window.localStorage) window.localStorage.setItem("aih-demo-theme", state.theme);
       applyTheme();
     });
     el("run").addEventListener("click", runScenario);
@@ -824,6 +825,7 @@
     if (queryLocale && I18N[queryLocale]) state.locale = queryLocale;
     const storedTheme = window.localStorage ? window.localStorage.getItem("aih-demo-theme") : null;
     if (storedTheme === "light" || storedTheme === "dark") state.theme = storedTheme;
+    else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) state.theme = "dark";
     const queryTheme = params.get("theme");
     if (queryTheme === "light" || queryTheme === "dark") state.theme = queryTheme;
     const queryScenario = params.get("scenario");

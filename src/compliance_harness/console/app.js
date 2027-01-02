@@ -1040,7 +1040,9 @@ const I18N = {
 
 const state = {
   locale: localStorage.getItem("aih-locale") || "de",
-  theme: localStorage.getItem("aih-theme") || "light",
+  theme:
+    localStorage.getItem("aih-theme") ||
+    (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
   tab: "overview",
   approvalFilter: "pending",
   approvalRiskFilter: "",
@@ -1207,6 +1209,8 @@ function showToast(message, isError = false) {
 
 function applyTheme() {
   document.documentElement.dataset.theme = state.theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", state.theme === "dark" ? "#0f1217" : "#1f3a5f");
   el("theme-toggle").textContent = state.theme === "dark" ? t("theme.toLight") : t("theme.toDark");
 }
 

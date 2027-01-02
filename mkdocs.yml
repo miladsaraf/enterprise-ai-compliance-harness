@@ -11,6 +11,8 @@ copyright: Copyright &copy; Milad Saraf
 theme:
   name: material
   language: en
+  favicon: assets/logo-mark.svg
+  logo: assets/logo-mark.svg
   features:
     - navigation.sections
     - navigation.top

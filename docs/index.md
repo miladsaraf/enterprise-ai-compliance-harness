@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.svg" alt="Enterprise AI Compliance Harness logo" width="460">
+</p>
+
 # Enterprise AI Compliance Harness
 
 ![Enterprise AI Compliance Harness architecture banner](assets/banner.svg)
@@ -8,7 +12,7 @@ Documentation for the self-hosted EU AI Act and GDPR runtime enforcement gateway
 
 ## Visual Tour
 
-All screenshots were captured from a live `ai-harness demo` server and the static playground with Chromium at 2x device scale. `cli-demo.svg` shows verbatim output from real `ai-harness` commands.
+All screenshots were captured from a live `ai-harness demo` server and the static playground with Chromium at 2x device scale. `cli-demo.svg` shows verbatim output from real `ai-harness` commands. The minimal shield-check logo lives in `assets/logo.svg` and `assets/logo-mark.svg`.
 
 | Executive Scorecard (light) | Executive Scorecard (dark) |
 | --- | --- |

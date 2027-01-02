@@ -2,6 +2,18 @@
 
 All notable changes to the Enterprise AI Compliance Harness are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Minimal shield-check brand logo:** `docs/assets/logo-mark.svg` (icon and favicon) and `docs/assets/logo.svg` (horizontal lockup). The logo replaces the placeholder `§` glyph in the console and playground headers, and appears in the READMEs, docs site, banner, social preview and MkDocs theme.
+
+### Changed
+
+- **Console and playground refresh:** refined light and dark palettes, sticky header, clearer card and KPI hierarchy, hover/focus states, table row hover and reduced-motion support. Both surfaces follow the system colour scheme by default; the playground now persists the chosen theme.
+- **Faster PostgreSQL CI job:** `tests/test_postgres_integration.py` overrides the HITL timeout to 1 second, so the pending-approval request returns in about one second instead of waiting for the 300-second default.
+- Refreshed console and playground screenshots after the visual update.
+
 ## [2.0.0]
 
 ### Added

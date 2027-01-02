@@ -1,5 +1,9 @@
 [English](README.md) | [Deutsch](README.de.md) | **[Français](README.fr.md)** | [Italiano](README.it.md) | [Español](README.es.md)
 
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="Logo Enterprise AI Compliance Harness" width="460">
+</p>
+
 # Enterprise AI Compliance Harness
 
 > **Essayez la démo interactive dans votre navigateur :** [Interactive Compliance Demo](https://miladsaraf.github.io/enterprise-ai-compliance-harness/playground/) — cinq scénarios du règlement sur l'IA, classification déterministe, comparaison de pseudonymisation et de restauration PII, et chaîne d'audit SHA-256 avec bouton de falsification. Sans installation, sans compte et sans serveur.
