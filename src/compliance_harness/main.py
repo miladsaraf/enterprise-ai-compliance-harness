@@ -37,6 +37,7 @@ from compliance_harness.core.exceptions import (
 from compliance_harness.core.transparency import TransparencyService
 from compliance_harness.db.database import Database
 from compliance_harness.i18n import Translator
+from compliance_harness.plugins import RulePluginRegistry, load_entry_point_plugins
 from compliance_harness.services.adapters import AdapterRegistry, build_adapters
 from compliance_harness.services.approvals import ApprovalService
 from compliance_harness.services.pii_shield import PIIShieldService
@@ -111,6 +112,7 @@ class AppContainer:
     settings: PolicyConfig
     translator: Translator
     classifier: RiskClassifier
+    plugins: RulePluginRegistry
     adapters: AdapterRegistry
     pii: PIIShieldService
     audit: AuditLog
@@ -140,12 +142,14 @@ def build_container(
     webhook_transport: httpx.AsyncBaseTransport | None = None,
 ) -> AppContainer:
     translator = Translator(default_locale=settings.default_locale, supported_locales=settings.supported_locales)
+    plugins = load_entry_point_plugins()
     classifier = RiskClassifier(
         settings.rules,
         default_risk_level=settings.default_risk_level,
         default_legal_reference=settings.default_legal_reference,
+        plugins=plugins,
     )
-    policies = TenantPolicyRegistry(settings)
+    policies = TenantPolicyRegistry(settings, plugins=plugins)
     metrics = HarnessMetrics()
     adapters = build_adapters(settings)
     pii = PIIShieldService(adapters.pii)
@@ -214,6 +218,7 @@ def build_container(
         settings=settings,
         translator=translator,
         classifier=classifier,
+        plugins=plugins,
         adapters=adapters,
         pii=pii,
         audit=audit,

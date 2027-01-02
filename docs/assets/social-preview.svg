@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="Enterprise AI Compliance Harness — runtime enforcement and evidence for the EU AI Act and GDPR">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101b2d"/>
+      <stop offset="0.55" stop-color="#172a44"/>
+      <stop offset="1" stop-color="#0d1726"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9db9d8"/>
+      <stop offset="1" stop-color="#5f88b5"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#2b415f" stroke-width="1" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#grid)"/>
+  <circle cx="1120" cy="120" r="240" fill="#25456e" opacity="0.35"/>
+  <circle cx="1180" cy="560" r="200" fill="#1f3a5f" opacity="0.45"/>
+
+  <g transform="translate(72 68)">
+    <rect width="44" height="44" rx="10" fill="url(#accent)"/>
+    <text x="22" y="31" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="28" font-weight="700" fill="#101b2d">§</text>
+    <text x="60" y="20" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="2.2" fill="#9db9d8">EU AI ACT · GDPR · RUNTIME EVIDENCE</text>
+    <text x="60" y="39" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13" fill="#a8bdd6">Self-hosted compliance gateway for OpenAI-compatible models</text>
+  </g>
+
+  <g transform="translate(72 168)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif">
+    <text font-size="60" font-weight="700" fill="#f5f7fa" letter-spacing="-1.5">Enterprise AI</text>
+    <text y="72" font-size="60" font-weight="700" fill="#f5f7fa" letter-spacing="-1.5">Compliance Harness</text>
+    <text y="122" font-size="22" fill="#b9cbe0">Enforce AI Act obligations in the request path.</text>
+    <text y="154" font-size="22" fill="#b9cbe0">Produce signed, tamper-evident runtime evidence.</text>
+  </g>
+
+  <g transform="translate(72 372)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="600">
+    <g>
+      <rect x="0" y="0" width="236" height="42" rx="21" fill="#1b2f49" stroke="#35557d"/>
+      <text x="118" y="26" text-anchor="middle" fill="#dbe8f6">Art. 5 prohibited blocking</text>
+    </g>
+    <g transform="translate(252 0)">
+      <rect width="218" height="42" rx="21" fill="#1b2f49" stroke="#35557d"/>
+      <text x="109" y="26" text-anchor="middle" fill="#dbe8f6">Art. 14 human approval</text>
+    </g>
+    <g transform="translate(486 0)">
+      <rect width="214" height="42" rx="21" fill="#1b2f49" stroke="#35557d"/>
+      <text x="107" y="26" text-anchor="middle" fill="#dbe8f6">Reversible PII shield</text>
+    </g>
+    <g transform="translate(0 56)">
+      <rect width="204" height="42" rx="21" fill="#1b2f49" stroke="#35557d"/>
+      <text x="102" y="26" text-anchor="middle" fill="#dbe8f6">RAG grounding gate</text>
+    </g>
+    <g transform="translate(220 56)">
+      <rect width="218" height="42" rx="21" fill="#1b2f49" stroke="#35557d"/>
+      <text x="109" y="26" text-anchor="middle" fill="#dbe8f6">Hash-chained audit log</text>
+    </g>
+    <g transform="translate(454 56)">
+      <rect width="246" height="42" rx="21" fill="#1b2f49" stroke="#35557d"/>
+      <text x="123" y="26" text-anchor="middle" fill="#dbe8f6">5-language executive console</text>
+    </g>
+  </g>
+
+  <g transform="translate(852 118)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif">
+    <rect x="0" y="0" width="356" height="404" rx="20" fill="#132239" stroke="#35557d" stroke-width="1.5"/>
+    <text x="24" y="34" font-size="12" font-weight="700" letter-spacing="1.8" fill="#8fa9c6">REQUEST PATH</text>
+    <g font-size="15" fill="#e8f0f9">
+      <rect x="24" y="52" width="308" height="46" rx="10" fill="#1c3350" stroke="#3d6290"/>
+      <text x="40" y="80">Client · Console · Python SDK</text>
+      <path d="M 178 100 L 178 118" stroke="#6f96c0" stroke-width="2"/>
+      <path d="M 172 112 L 178 120 L 184 112" fill="none" stroke="#6f96c0" stroke-width="2"/>
+      <rect x="24" y="122" width="308" height="46" rx="10" fill="#1c3350" stroke="#3d6290"/>
+      <text x="40" y="150">Auth · RBAC · rate limit</text>
+      <path d="M 178 170 L 178 188" stroke="#6f96c0" stroke-width="2"/>
+      <path d="M 172 182 L 178 190 L 184 182" fill="none" stroke="#6f96c0" stroke-width="2"/>
+      <rect x="24" y="192" width="308" height="46" rx="10" fill="#1c3350" stroke="#3d6290"/>
+      <text x="40" y="220">Risk classifier · Art. 5 / Annex III / Art. 50</text>
+      <path d="M 178 240 L 178 258" stroke="#6f96c0" stroke-width="2"/>
+      <path d="M 172 252 L 178 260 L 184 252" fill="none" stroke="#6f96c0" stroke-width="2"/>
+      <rect x="24" y="262" width="308" height="46" rx="10" fill="#1c3350" stroke="#3d6290"/>
+      <text x="40" y="290">PII redaction · RAG gate · HITL queue</text>
+      <path d="M 178 310 L 178 328" stroke="#6f96c0" stroke-width="2"/>
+      <path d="M 172 322 L 178 330 L 184 322" fill="none" stroke="#6f96c0" stroke-width="2"/>
+      <rect x="24" y="332" width="308" height="46" rx="10" fill="#9db9d8"/>
+      <text x="40" y="360" fill="#101b2d" font-weight="700">OpenAI-compatible upstream</text>
+    </g>
+  </g>
+
+  <g transform="translate(72 574)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#8fa9c6">
+    <text>Self-hosted · MIT License · Python 3.12+ · PyPI · Helm · OpenTelemetry · Prometheus</text>
+    <text x="1016" text-anchor="end" fill="#b9cbe0">github.com/miladsaraf/enterprise-ai-compliance-harness</text>
+  </g>
+</svg>

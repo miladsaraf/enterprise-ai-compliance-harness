@@ -2,6 +2,25 @@
 
 All notable changes to the Enterprise AI Compliance Harness are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.3.0]
+
+### Added
+
+- **Executive Scorecard in `/console/`:** new landing view with zero-dependency inline SVG charts driven only by real endpoints (`/api/v1/health`, `/api/v1/audit/verify`, `/api/v1/approvals`, `/metrics`, `/api/v1/reports/inventory`): Art. 5 blocks, pending and decided approvals, PII redactions, RAG gate blocks, audit event count, risk-tier distribution bars, Art. 14 approval donut and RAG verdict bars, live audit-chain status pill, 5-adapter health matrix with `installed` / `missing` and fail mode, and one-click quick actions (Run sample scenario, Verify audit chain, Download evidence bundle, Export RoPA GDPR Art. 30). Responsive desktop/mobile with light/dark themes and deep links (`?lang=&theme=&tab=&sample=&verify=`).
+- **Full five-language console:** natural Italian and Spanish translations added alongside DE/EN/FR (202 keys per locale, 100% key equality test with no empty or untranslated values).
+- **Zero-backend Interactive Compliance Demo:** `docs/playground.md` and self-contained `docs/assets/playground.html` + `playground.css` + `playground.js` with five realistic EU AI Act scenarios (banking credit scoring, HR CV screening, healthcare triage, prohibited social scoring, SaaS chatbot with email/IBAN/phone PII), deterministic Art. 5 / Annex III / Art. 50 classification, original/redacted/restored PII diff, pure-JavaScript SHA-256 hash-chained audit trail with Verify, Tamper entry #1 and Reset controls, EN/DE/FR/IT/ES, light/dark, zero external resources or tracking.
+- **Real visual assets:** high-DPI PNG screenshots captured from `ai-harness demo` with headless Google Chrome (`console-overview-light.png`, `console-overview-dark.png`, `console-simulator.png`, `console-audit.png`), a vector `architecture.svg` and a 1280×640 `social-preview.svg`; embedded in README and docs.
+- **OpenAPI export:** `docs/openapi.json` generated from the live FastAPI app, with a pytest drift check (`tests/test_openapi_export.py`).
+- **TypeScript client:** dependency-free `clients/typescript/client.ts` and `clients/typescript/README.md` covering chat completions, policy simulation, approvals (list, approve, reject) and audit verification.
+- **Rule Plugin SDK:** `src/compliance_harness/plugins.py` with `PluginRuleMatch`, `RulePlugin` protocol, `RulePluginRegistry`, entry-point discovery (`compliance_harness.rules`) and defensive isolation of plugin exceptions and malformed matches. Integrated with `RiskClassifier`, `TenantPolicyRegistry`, `build_container` and CLI inspection without changing YAML policy behavior; documented in `docs/policy-as-code.md` and covered by `tests/test_plugins.py`.
+- **Tests:** `tests/test_plugins.py`, `tests/test_openapi_export.py`, `tests/test_playground_assets.py` (including Node.js syntax and SHA-256/classification/PII behavior checks) and expanded `tests/test_console.py` for the 5-locale parity and Executive Scorecard.
+
+### Changed
+
+- README suite (EN/DE/FR/IT/ES), `docs/index.md`, `docs/sdk-and-cli.md`, `docs/policy-as-code.md`, `llms.txt`, `CITATION.cff` and MkDocs navigation updated for v1.3.0 and the Interactive Demo page.
+- Version bumped to `1.3.0` in `pyproject.toml`, `src/compliance_harness/__init__.py`, `CITATION.cff` and the Helm chart (`version` and `appVersion`).
+- CI now runs `node --check` for the console and demo JavaScript assets.
+
 ## [1.2.0]
 
 ### Added

@@ -2,6 +2,8 @@
 
 # Enterprise AI Compliance Harness
 
+> **Prova la demo interattiva nel browser:** [Interactive Compliance Demo](https://miladsaraf.github.io/enterprise-ai-compliance-harness/playground/) — cinque scenari del regolamento IA, classificazione deterministica, confronto di redazione e ripristino PII e catena di audit SHA-256 con pulsante di manomissione. Senza installazione, account o server.
+
 [![CI](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml)
 [![Release](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/release.yml/badge.svg)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/releases/latest)
 [![Docs](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/docs.yml/badge.svg)](https://miladsaraf.github.io/enterprise-ai-compliance-harness/)
@@ -73,9 +75,9 @@ Client, console o SDK attraversano il middleware di sicurezza (autenticazione, R
 
 ---
 
-## Contenuto della v1.2.0
+## Contenuto della v1.3.0
 
-**Novità v1.2.0:** `ai-harness demo` (demo senza chiavi né rete), cinque pacchetti di policy settoriali validati in [`policies/`](policies/README.md), esempi di integrazione in [`examples/`](examples/), server MCP integrato (`ai-harness mcp-serve`), webhook di avviso firmati (`art5.blocked`, `hitl.pending`, `audit.tamper_detected`), RoPA art. 30 GDPR (`GET /api/v1/reports/ropa`, `ai-harness report ropa`, `ropa_article30.json` nel pacchetto di evidenza) e firma Cosign senza chiave dell'immagine GHCR.
+**Novità v1.3.0:** pannello esecutivo come vista iniziale della console con grafici SVG inline, matrice di stato dei 5 adattatori e azioni rapide; piena parità su 5 lingue (DE/EN/FR/IT/ES/IT/ES); demo interattiva senza server su https://miladsaraf.github.io/enterprise-ai-compliance-harness/playground/; screenshot reali della console, diagramma di architettura e anteprima social; schema OpenAPI esportato (`docs/openapi.json`), client TypeScript (`clients/typescript/`) e SDK di plugin di regole (`compliance_harness.plugins`) con isolamento sicuro degli errori. Restano disponibili le funzioni v1.2.0: `ai-harness demo`, cinque pacchetti di policy settoriali in [`policies/`](policies/README.md), esempi in [`examples/`](examples/), server MCP (`ai-harness mcp-serve`), webhook di avviso firmati, RoPA art. 30 GDPR e firma Cosign dell'immagine GHCR.
 
 | Area | Capacità |
 | --- | --- |
@@ -88,7 +90,7 @@ Client, console o SDK attraversano il middleware di sicurezza (autenticazione, R
 | Governance strumenti | `POST /api/v1/tools/evaluate` restituisce `ALLOW`, `BLOCK` o `REQUIRE_APPROVAL`; gli argomenti sono redatti prima dell'archiviazione |
 | Evidenza | Pacchetto di evidenza di conformità firmato (`GET /api/v1/reports/bundle`, `ai-harness report bundle/verify-bundle`): manifest, bozza allegato IV, registro art. 49, catena di audit con prova, CBOM, checklist FRIA, avvertenza; la verifica rifiuta file non elencati, voci duplicate, archivi sovradimensionati e path traversal |
 | Audit | Catena di hash SHA-256 sicura in concorrenza con firme HMAC opzionali, isolamento per tenant, endpoint e CLI di verifica; un'interruzione del client a metà flusso registra un evento `stream_aborted` e mantiene valida la catena |
-| Console | Console web europea senza build su `/console`: accesso, badge ruolo e tenant, simulatore di policy con **scenari di esempio** con un clic, filtri e scheda di approvazione, decisioni, scheda audit ed evidenza, DE/EN/FR, tema chiaro/scuro |
+| Console | Console web europea senza build su `/console`: accesso, badge ruolo e tenant, simulatore di policy con **scenari di esempio** con un clic, filtri e scheda di approvazione, decisioni, scheda audit ed evidenza, DE/EN/FR/IT/ES, tema chiaro/scuro |
 | Playground | Space Gradio autonomo in `hf_space/` (nessun LLM, nessuna chiave API): classificatore deterministico del regolamento IA con scenari europei, anteprima di redazione in tempo reale, simulazione di policy e demo della catena di hash con pulsante di manomissione funzionante |
 | Osservabilità | `/metrics` Prometheus (nessuna istruzione, dato personale o ID tenant nelle etichette), tracce OpenTelemetry, log JSON strutturati |
 | Persistenza | SQLite (nessuna configurazione) o PostgreSQL 16 tramite SQLAlchemy asincrono e migrazioni Alembic |
@@ -127,7 +129,7 @@ Cinque pacchetti complementari sono extra opzionali (`pii`, `rag`, `hitl`, `pqc`
 - **Simulatore di policy:** carica uno scenario di esempio con un clic, poi classifica, mostra la redazione e le decisioni art. 14/50 senza chiamare il modello.
 - **Approvazioni:** filtra per stato e livello di rischio, apri la scheda di dettaglio, approva o rifiuta con motivazione.
 - **Audit ed evidenza:** verifica la catena di audit, carica un'istantanea `/metrics`, scarica il pacchetto di evidenza firmato in ZIP.
-- **Lingue e tema:** DE/EN/FR con test automatici di parità delle chiavi di traduzione, modalità chiara e scura.
+- **Lingue e tema:** DE/EN/FR/IT/ES con test automatici di parità delle chiavi di traduzione, modalità chiara e scura.
 
 ---
 

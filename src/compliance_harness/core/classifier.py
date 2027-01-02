@@ -7,6 +7,7 @@ from typing import Any
 
 from compliance_harness.config import RISK_ORDER, ClassificationRule, RiskLevel
 from compliance_harness.core.exceptions import ConfigError
+from compliance_harness.plugins import RulePluginRegistry
 
 _SEVERITY: dict[RiskLevel, int] = {level: index for index, level in enumerate(RISK_ORDER)}
 
@@ -77,6 +78,7 @@ class RiskClassifier:
         default_risk_level: RiskLevel = "limited_risk",
         default_category: str = "art50_interactive_ai",
         default_legal_reference: str = "Art. 50(1) Regulation (EU) 2024/1689",
+        plugins: RulePluginRegistry | None = None,
     ) -> None:
         if default_risk_level == "prohibited":
             raise ConfigError("default_risk_level cannot be 'prohibited'")
@@ -91,6 +93,7 @@ class RiskClassifier:
         self.default_risk_level = default_risk_level
         self.default_category = default_category
         self.default_legal_reference = default_legal_reference
+        self._plugins = plugins
 
     @property
     def rule_count(self) -> int:
@@ -119,6 +122,23 @@ class RiskClassifier:
                         legal_reference=rule.legal_reference,
                         description=rule.description,
                         matched_terms=tuple(dict.fromkeys(hits)),
+                    )
+                )
+        if self._plugins:
+            existing_ids = {match.rule_id for match in matches}
+            for plugin_match in self._plugins.evaluate(haystack):
+                # Built-in YAML rules take precedence when IDs collide; plugin IDs are still validated.
+                if plugin_match.rule_id in existing_ids:
+                    continue
+                existing_ids.add(plugin_match.rule_id)
+                matches.append(
+                    RuleMatch(
+                        rule_id=plugin_match.rule_id,
+                        risk_level=plugin_match.risk_level,
+                        category=plugin_match.category,
+                        legal_reference=plugin_match.legal_reference,
+                        description=plugin_match.description,
+                        matched_terms=plugin_match.matched_terms,
                     )
                 )
         matches.sort(key=lambda match: (-_SEVERITY[match.risk_level], match.rule_id))

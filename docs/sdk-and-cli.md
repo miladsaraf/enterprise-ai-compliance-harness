@@ -26,6 +26,20 @@ asyncio.run(main())
 
 `ComplianceGateway` also exposes methods for approvals, tool evaluation, policy simulation, audit verification/export and reports. Errors raise `GatewayError` with the HTTP status, error code and `compliance` payload. `PolicyConfig` loads and validates local policy files in Python and computes `policy_hash`.
 
+## OpenAPI contract and TypeScript client
+
+The live FastAPI schema is exported to [`docs/openapi.json`](openapi.json) (OpenAPI 3.1). A pytest check (`tests/test_openapi_export.py`) fails when the exported file drifts from the application, so regenerate it whenever routes or models change:
+
+```bash
+python -c "import json, pathlib; from compliance_harness.config import PolicyConfig; from compliance_harness.main import create_app; pathlib.Path('docs/openapi.json').write_text(json.dumps(create_app(PolicyConfig.load('config.yaml')).openapi(), indent=2, sort_keys=True) + '\\n')"
+```
+
+A dependency-free TypeScript client lives in [`clients/typescript/client.ts`](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/clients/typescript/client.ts) with usage notes in [`clients/typescript/README.md`](https://github.com/miladsaraf/enterprise-ai-compliance-harness/blob/main/clients/typescript/README.md). It covers `/api/v1/chat/completions`, `/api/v1/policy/simulate`, `/api/v1/approvals` (list and decisions) and `/api/v1/audit/verify` using the global `fetch` API.
+
+## Rule Plugin SDK
+
+Custom deterministic rules can be loaded from Python without editing the YAML policy engine. See [Policy as Code](policy-as-code.md#rule-plugin-sdk) for the protocol, registry, safe fallback behavior and `compliance_harness.rules` entry-point setup.
+
 ## CLI
 
 Install with `pip install "enterprise-ai-compliance-harness[all]"`, then `ai-harness --help`. The global `--config` option (or `AIH_CONFIG`) selects the policy file. A source checkout uses the editable install described in `CONTRIBUTING.md`.

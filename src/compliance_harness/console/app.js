@@ -6,7 +6,7 @@ const I18N = {
     "app.subtitle": "Laufzeitnachweise für KI-Verordnung (EU) 2024/1689 und DSGVO",
     "controls.language": "Sprache",
     "controls.tabs": "Bereiche",
-    "nav.overview": "Übersicht",
+    "nav.overview": "Executive-Übersicht",
     "nav.purposes": "Verwendungszwecke",
     "nav.simulator": "Richtlinien-Simulator",
     "nav.approvals": "Freigaben",
@@ -180,14 +180,37 @@ const I18N = {
     "error.actionFailed": "Aktion fehlgeschlagen: {detail}",
     "error.unauthorized": "Authentifizierung erforderlich oder Schlüssel ungültig.",
     "toast.decided": "Ticket {ticket} wurde aktualisiert.",
-    "toast.signedOut": "Abgemeldet."
+    "toast.signedOut": "Abgemeldet.",
+    "overview.scorecardTitle": "Executive-Übersicht",
+    "overview.scorecardSubtitle": "Live-Compliance-Lage aus echten Gateway-Endpunkten",
+    "overview.kpiArt5": "Art.-5-Blockierungen",
+    "overview.kpiPending": "Offene Freigaben",
+    "overview.kpiDecided": "Freigabe-Entscheidungen",
+    "overview.kpiPii": "PII-Redaktionen",
+    "overview.kpiRag": "RAG-Gate-Blockierungen",
+    "overview.kpiEvents": "Audit-Ereignisse",
+    "overview.riskChartTitle": "Risikoklassen-Verteilung",
+    "overview.hitlChartTitle": "Menschliche Freigaben",
+    "overview.ragChartTitle": "RAG-Grounding-Entscheidungen",
+    "overview.noTraffic": "Noch kein Compliance-Verkehr",
+    "overview.verdictPassed": "Bestanden",
+    "overview.verdictFailed": "Fehlgeschlagen",
+    "overview.verdictFailedOpen": "Fail-open",
+    "overview.adaptersMatrixTitle": "Adapter-Statusmatrix",
+    "overview.quickActionsTitle": "Schnellaktionen",
+    "overview.quickSample": "Beispielszenario ausführen",
+    "overview.quickVerify": "Audit-Kette prüfen",
+    "overview.quickBundle": "Nachweispaket herunterladen",
+    "overview.quickRopa": "RoPA exportieren (DSGVO Art. 30)",
+    "overview.installed": "Installiert",
+    "overview.missing": "Fehlt"
   },
   en: {
     "app.title": "Compliance Console",
     "app.subtitle": "Runtime evidence for the EU AI Act (2024/1689) and GDPR",
     "controls.language": "Language",
     "controls.tabs": "Sections",
-    "nav.overview": "Overview",
+    "nav.overview": "Executive Scorecard",
     "nav.purposes": "Purposes",
     "nav.simulator": "Policy simulator",
     "nav.approvals": "Approvals",
@@ -361,14 +384,37 @@ const I18N = {
     "error.actionFailed": "Action failed: {detail}",
     "error.unauthorized": "Authentication required or key invalid.",
     "toast.decided": "Ticket {ticket} was updated.",
-    "toast.signedOut": "Signed out."
+    "toast.signedOut": "Signed out.",
+    "overview.scorecardTitle": "Executive scorecard",
+    "overview.scorecardSubtitle": "Live compliance posture from real gateway endpoints",
+    "overview.kpiArt5": "Art. 5 blocks",
+    "overview.kpiPending": "Pending approvals",
+    "overview.kpiDecided": "Approval decisions",
+    "overview.kpiPii": "PII redactions",
+    "overview.kpiRag": "RAG gate blocks",
+    "overview.kpiEvents": "Audit events",
+    "overview.riskChartTitle": "Risk-tier distribution",
+    "overview.hitlChartTitle": "Human approval breakdown",
+    "overview.ragChartTitle": "RAG grounding verdicts",
+    "overview.noTraffic": "No compliance traffic yet",
+    "overview.verdictPassed": "Passed",
+    "overview.verdictFailed": "Failed",
+    "overview.verdictFailedOpen": "Fail-open",
+    "overview.adaptersMatrixTitle": "Adapter health matrix",
+    "overview.quickActionsTitle": "Quick actions",
+    "overview.quickSample": "Run sample scenario",
+    "overview.quickVerify": "Verify audit chain",
+    "overview.quickBundle": "Download evidence bundle",
+    "overview.quickRopa": "Export RoPA (GDPR Art. 30)",
+    "overview.installed": "Installed",
+    "overview.missing": "Missing"
   },
   fr: {
     "app.title": "Console de conformité",
     "app.subtitle": "Preuves d'exécution pour le règlement sur l'IA (UE) 2024/1689 et le RGPD",
     "controls.language": "Langue",
     "controls.tabs": "Sections",
-    "nav.overview": "Vue d'ensemble",
+    "nav.overview": "Tableau de bord exécutif",
     "nav.purposes": "Finalités",
     "nav.simulator": "Simulateur de politique",
     "nav.approvals": "Validations",
@@ -542,7 +588,438 @@ const I18N = {
     "error.actionFailed": "Échec de l'action : {detail}",
     "error.unauthorized": "Authentification requise ou clé invalide.",
     "toast.decided": "Le ticket {ticket} a été mis à jour.",
-    "toast.signedOut": "Déconnecté."
+    "toast.signedOut": "Déconnecté.",
+    "overview.scorecardTitle": "Tableau de bord exécutif",
+    "overview.scorecardSubtitle": "Posture de conformité en direct depuis les points de terminaison réels de la passerelle",
+    "overview.kpiArt5": "Blocages art. 5",
+    "overview.kpiPending": "Validations en attente",
+    "overview.kpiDecided": "Décisions de validation",
+    "overview.kpiPii": "Anonymisations PII",
+    "overview.kpiRag": "Blocages du contrôle RAG",
+    "overview.kpiEvents": "Événements d'audit",
+    "overview.riskChartTitle": "Répartition par niveau de risque",
+    "overview.hitlChartTitle": "Répartition des validations humaines",
+    "overview.ragChartTitle": "Verdicts d'ancrage RAG",
+    "overview.noTraffic": "Aucun trafic de conformité pour le moment",
+    "overview.verdictPassed": "Réussi",
+    "overview.verdictFailed": "Échoué",
+    "overview.verdictFailedOpen": "Fail-open",
+    "overview.adaptersMatrixTitle": "Matrice de santé des adaptateurs",
+    "overview.quickActionsTitle": "Actions rapides",
+    "overview.quickSample": "Exécuter un scénario d'exemple",
+    "overview.quickVerify": "Vérifier la chaîne d'audit",
+    "overview.quickBundle": "Télécharger le dossier de preuves",
+    "overview.quickRopa": "Exporter la RoPA (RGPD art. 30)",
+    "overview.installed": "Installé",
+    "overview.missing": "Manquant"
+  },
+  it: {
+    "app.title": "Console di conformità",
+    "app.subtitle": "Evidenze di esecuzione per il regolamento IA (UE) 2024/1689 e il GDPR",
+    "controls.language": "Lingua",
+    "controls.tabs": "Sezioni",
+    "nav.overview": "Pannello esecutivo",
+    "nav.purposes": "Finalità",
+    "nav.simulator": "Simulatore di policy",
+    "nav.approvals": "Approvazioni",
+    "nav.reports": "Audit ed evidenze",
+    "actions.refresh": "Aggiorna",
+    "theme.toDark": "Scuro",
+    "theme.toLight": "Chiaro",
+    "auth.title": "Chiave API richiesta",
+    "auth.hint": "Questa installazione richiede una chiave API. Incolla la chiave creata con il comando delle chiavi. Resta valida solo per questa scheda del browser.",
+    "auth.keyLabel": "Chiave API",
+    "auth.keyPlaceholder": "aih_…",
+    "auth.submit": "Accedi",
+    "auth.signOut": "Esci",
+    "auth.invalid": "Inserisci una chiave API.",
+    "auth.role": "Ruolo",
+    "auth.tenant": "Tenant",
+    "auth.local": "Modalità locale",
+    "overview.serviceTitle": "Servizio e policy",
+    "overview.auditTitle": "Catena di audit",
+    "overview.adaptersTitle": "Adattatori",
+    "facts.service": "Servizio",
+    "facts.version": "Versione",
+    "facts.policyHash": "Hash della policy (SHA-256)",
+    "facts.policyVersion": "Versione della policy",
+    "facts.locales": "Lingue",
+    "facts.auditMode": "Modalità di firma",
+    "facts.authMode": "Autenticazione",
+    "facts.rateLimit": "Limite di richieste",
+    "facts.verified": "Verificato",
+    "facts.events": "Eventi",
+    "facts.headHash": "Testa della catena",
+    "facts.signatureMode": "Modalità di firma",
+    "facts.brokenAt": "Rottura alla sequenza",
+    "badge.valid": "Catena di audit valida",
+    "badge.invalid": "Catena di audit non valida",
+    "badge.loading": "Verifica in corso …",
+    "badge.unreachable": "Non raggiungibile",
+    "table.adapter": "Adattatore",
+    "table.package": "Pacchetto",
+    "table.version": "Versione",
+    "table.state": "Stato",
+    "table.failMode": "Modalità fail",
+    "table.detail": "Dettaglio",
+    "state.available": "Disponibile",
+    "state.disabled": "Disabilitato",
+    "state.notInstalled": "Non installato",
+    "purposes.title": "Registro delle finalità",
+    "purposes.description": "Finalità registrate ai sensi dell'art. 49 e dell'art. 6, par. 3, del regolamento IA.",
+    "purposes.empty": "Nessuna finalità configurata.",
+    "purposes.id": "ID",
+    "purposes.name": "Nome",
+    "purposes.risk": "Livello di rischio",
+    "purposes.legalBasis": "Base giuridica",
+    "purposes.dpia": "DPIA",
+    "purposes.oversight": "Supervisione umana",
+    "purposes.dataCategories": "Categorie di dati",
+    "simulator.title": "Simulatore di policy",
+    "simulator.description": "Esecuzione a secco della policy attiva: classificazione, anteprima PII e decisioni art. 14 / art. 50. Nessuna chiamata al modello.",
+    "simulator.prompt": "Testo",
+    "simulator.promptPlaceholder": "Inserisci il testo da valutare …",
+    "simulator.purpose": "Finalità",
+    "simulator.purposeNone": "Nessuna finalità",
+    "simulator.riskTier": "Forza il livello di rischio",
+    "simulator.riskNone": "Nessuna sostituzione",
+    "simulator.tool": "Strumento (facoltativo)",
+    "simulator.requireApproval": "Richiedi approvazione",
+    "simulator.recordAudit": "Registra evento di audit con hash",
+    "simulator.run": "Simula",
+    "simulator.running": "Simulazione in corso …",
+    "simulator.resultTitle": "Risultato",
+    "simulator.blocked": "Bloccato",
+    "simulator.allowed": "Consentito",
+    "simulator.approvalRequired": "Approvazione richiesta",
+    "simulator.yes": "Sì",
+    "simulator.no": "No",
+    "simulator.redactionCount": "Segnaposto PII",
+    "simulator.redactedPreview": "Anteprima redatta",
+    "simulator.legalRefs": "Riferimenti giuridici",
+    "simulator.ruleIds": "Regole rilevate",
+    "simulator.category": "Categoria",
+    "simulator.risk": "Livello di rischio",
+    "simulator.notice": "Avviso di trasparenza (art. 50)",
+    "simulator.toolDecision": "Decisione sullo strumento",
+    "simulator.exceptions": "Esenzioni documentate (art. 6, par. 3)",
+    "simulator.recorded": "Audit registrato",
+    "simulator.auditSeq": "Sequenza di audit",
+    "simulator.policyVersion": "Versione della policy",
+    "simulator.promptRequired": "Inserisci un testo o uno strumento.",
+    "simulator.empty": "Ancora nessun risultato.",
+    "simulator.sample": "Carica scenario di esempio",
+    "simulator.sampleNone": "Scegli uno scenario …",
+    "simulator.sampleProhibited": "Vietato: social scoring",
+    "simulator.sampleRecruitment": "Alto rischio: selezione candidati (screening CV)",
+    "simulator.sampleCredit": "Alto rischio: valutazione del merito creditizio bancario",
+    "simulator.sampleSupport": "Chatbot clienti con dati personali",
+    "simulator.sampleSynthetic": "Dichiarazione di contenuti sintetici",
+    "approvals.title": "Approvazioni umane",
+    "approvals.description": "Ticket di approvazione in attesa e decisi ai sensi dell'art. 14 del regolamento IA.",
+    "approvals.filter": "Stato",
+    "approvals.riskFilter": "Livello di rischio",
+    "approvals.all": "Tutti",
+    "approvals.pending": "In attesa",
+    "approvals.approved": "Approvato",
+    "approvals.rejected": "Rifiutato",
+    "approvals.empty": "Nessun ticket di approvazione.",
+    "approvals.ticket": "Ticket",
+    "approvals.action": "Azione",
+    "approvals.source": "Origine",
+    "approvals.risk": "Rischio",
+    "approvals.created": "Creato il",
+    "approvals.reviewer": "ID revisore",
+    "approvals.reviewerPlaceholder": "ad es. dpo@example.com",
+    "approvals.rationale": "Motivazione",
+    "approvals.rationalePlaceholder": "Motivo della decisione",
+    "approvals.approve": "Approva",
+    "approvals.reject": "Rifiuta",
+    "approvals.rationaleRequired": "Per rifiutare un ticket è necessaria una motivazione.",
+    "approvals.reviewerRequired": "Inserisci un ID revisore.",
+    "approvals.decision": "Decisione",
+    "approvals.decidedAt": "Deciso il",
+    "approvals.decidedBy": "Deciso da",
+    "approvals.details": "Dettagli",
+    "approvals.open": "Apri dettagli",
+    "approvals.close": "Chiudi",
+    "approvals.drawerTitle": "Ticket di approvazione",
+    "risk.prohibited": "Vietato",
+    "risk.high_risk": "Alto rischio",
+    "risk.limited_risk": "Rischio limitato",
+    "risk.minimal_risk": "Rischio minimo",
+    "reports.verifyTitle": "Verifica catena di audit",
+    "reports.verifyHint": "Ricalcola l'intera catena di hash SHA-256.",
+    "reports.verify": "Verifica catena",
+    "reports.verifyOk": "Valida · {events} eventi · testa {head}",
+    "reports.verifyFail": "Non valida alla sequenza {seq}: {detail}",
+    "reports.metricsTitle": "Istantanea delle metriche",
+    "reports.metricsHint": "Contatori in tempo reale dall'endpoint Prometheus.",
+    "reports.metricsRefresh": "Carica metriche",
+    "reports.metricsEmpty": "Nessuna metrica disponibile.",
+    "reports.metricsUnavailable": "Impossibile caricare le metriche: {detail}",
+    "reports.bundleTitle": "Pacchetto di evidenze di conformità",
+    "reports.bundleHint": "Un unico ZIP con manifest e checksum, bozza allegato IV, registro delle finalità, prova di audit, CBOM, lista FRIA e dichiarazione di esclusione. Solo per questo tenant.",
+    "reports.bundleDownload": "Scarica pacchetto di evidenze (ZIP)",
+    "reports.bundleDownloading": "Creazione del pacchetto di evidenze …",
+    "reports.bundleDone": "Pacchetto di evidenze scaricato ({size} KB).",
+    "reports.inventoryTitle": "Inventario del sistema di IA",
+    "reports.inventoryHint": "Sintesi allegato IV: policy, adattatori, finalità, audit, approvazioni.",
+    "reports.inventoryJson": "JSON",
+    "reports.inventoryMd": "Markdown",
+    "reports.exportTitle": "Esportazione dell'audit",
+    "reports.exportHint": "Estratto con hash della catena di audit e stato di verifica.",
+    "reports.auditExportJson": "JSON",
+    "reports.auditExportMd": "Markdown",
+    "reports.cbomTitle": "Inventario crittografico (CBOM)",
+    "reports.cbomHint": "CBOM CycloneDX da pqc-cbom-scan.",
+    "reports.cbom": "CBOM JSON",
+    "reports.downloading": "Download in corso …",
+    "reports.downloadDone": "{name} scaricato.",
+    "reports.downloadFailed": "Download non riuscito: {detail}",
+    "metrics.requests": "Richieste API",
+    "metrics.compliance": "Richieste di conformità",
+    "metrics.art5": "Blocchi art. 5",
+    "metrics.hitlPending": "Approvazioni in attesa",
+    "metrics.hitlDecisions": "Decisioni di approvazione",
+    "metrics.piiRedactions": "Redazioni PII",
+    "metrics.ragVerdicts": "Verdetti del controllo RAG",
+    "metrics.upstreamLatency": "Chiamate a monte",
+    "metrics.authRejections": "Rifiuti di autenticazione",
+    "metrics.rateLimited": "Rifiuti per limite di richieste",
+    "footer.note": "Livello tecnico di applicazione ed evidenza. Non è consulenza legale né certificazione regolatoria.",
+    "error.loadFailed": "Impossibile caricare i dati: {detail}",
+    "error.actionFailed": "Azione non riuscita: {detail}",
+    "error.unauthorized": "Autenticazione richiesta o chiave non valida.",
+    "toast.decided": "Il ticket {ticket} è stato aggiornato.",
+    "toast.signedOut": "Disconnesso.",
+    "overview.scorecardTitle": "Pannello esecutivo",
+    "overview.scorecardSubtitle": "Stato di conformità in tempo reale dai veri endpoint del gateway",
+    "overview.kpiArt5": "Blocchi art. 5",
+    "overview.kpiPending": "Approvazioni in attesa",
+    "overview.kpiDecided": "Decisioni di approvazione",
+    "overview.kpiPii": "Redazioni PII",
+    "overview.kpiRag": "Blocchi del controllo RAG",
+    "overview.kpiEvents": "Eventi di audit",
+    "overview.riskChartTitle": "Distribuzione per livello di rischio",
+    "overview.hitlChartTitle": "Ripartizione delle approvazioni umane",
+    "overview.ragChartTitle": "Verdetti di ancoraggio RAG",
+    "overview.noTraffic": "Ancora nessun traffico di conformità",
+    "overview.verdictPassed": "Superato",
+    "overview.verdictFailed": "Fallito",
+    "overview.verdictFailedOpen": "Fail-open",
+    "overview.adaptersMatrixTitle": "Matrice di stato degli adattatori",
+    "overview.quickActionsTitle": "Azioni rapide",
+    "overview.quickSample": "Esegui scenario di esempio",
+    "overview.quickVerify": "Verifica catena di audit",
+    "overview.quickBundle": "Scarica pacchetto di evidenze",
+    "overview.quickRopa": "Esporta RoPA (GDPR art. 30)",
+    "overview.installed": "Installato",
+    "overview.missing": "Mancante"
+  },
+  es: {
+    "app.title": "Consola de cumplimiento",
+    "app.subtitle": "Evidencias de ejecución para el Reglamento de IA (UE) 2024/1689 y el RGPD",
+    "controls.language": "Idioma",
+    "controls.tabs": "Secciones",
+    "nav.overview": "Panel ejecutivo",
+    "nav.purposes": "Finalidades",
+    "nav.simulator": "Simulador de políticas",
+    "nav.approvals": "Aprobaciones",
+    "nav.reports": "Auditoría y evidencias",
+    "actions.refresh": "Actualizar",
+    "theme.toDark": "Oscuro",
+    "theme.toLight": "Claro",
+    "auth.title": "Se requiere clave de API",
+    "auth.hint": "Este despliegue requiere una clave de API. Pega la clave creada con el comando de claves. Solo es válida para esta pestaña del navegador.",
+    "auth.keyLabel": "Clave de API",
+    "auth.keyPlaceholder": "aih_…",
+    "auth.submit": "Iniciar sesión",
+    "auth.signOut": "Cerrar sesión",
+    "auth.invalid": "Introduce una clave de API.",
+    "auth.role": "Rol",
+    "auth.tenant": "Inquilino",
+    "auth.local": "Modo local",
+    "overview.serviceTitle": "Servicio y política",
+    "overview.auditTitle": "Cadena de auditoría",
+    "overview.adaptersTitle": "Adaptadores",
+    "facts.service": "Servicio",
+    "facts.version": "Versión",
+    "facts.policyHash": "Hash de la política (SHA-256)",
+    "facts.policyVersion": "Versión de la política",
+    "facts.locales": "Idiomas",
+    "facts.auditMode": "Modo de firma",
+    "facts.authMode": "Autenticación",
+    "facts.rateLimit": "Límite de peticiones",
+    "facts.verified": "Verificado",
+    "facts.events": "Eventos",
+    "facts.headHash": "Cabeza de la cadena",
+    "facts.signatureMode": "Modo de firma",
+    "facts.brokenAt": "Ruptura en la secuencia",
+    "badge.valid": "Cadena de auditoría válida",
+    "badge.invalid": "Cadena de auditoría no válida",
+    "badge.loading": "Verificando …",
+    "badge.unreachable": "No disponible",
+    "table.adapter": "Adaptador",
+    "table.package": "Paquete",
+    "table.version": "Versión",
+    "table.state": "Estado",
+    "table.failMode": "Modo fail",
+    "table.detail": "Detalle",
+    "state.available": "Disponible",
+    "state.disabled": "Deshabilitado",
+    "state.notInstalled": "No instalado",
+    "purposes.title": "Registro de finalidades",
+    "purposes.description": "Finalidades registradas conforme al art. 49 y al art. 6, apdo. 3, del Reglamento de IA.",
+    "purposes.empty": "No hay finalidades configuradas.",
+    "purposes.id": "ID",
+    "purposes.name": "Nombre",
+    "purposes.risk": "Nivel de riesgo",
+    "purposes.legalBasis": "Base jurídica",
+    "purposes.dpia": "DPIA",
+    "purposes.oversight": "Supervisión humana",
+    "purposes.dataCategories": "Categorías de datos",
+    "simulator.title": "Simulador de políticas",
+    "simulator.description": "Ejecución en seco de la política activa: clasificación, vista previa de PII y decisiones del art. 14 / art. 50. No se llama a ningún modelo.",
+    "simulator.prompt": "Texto",
+    "simulator.promptPlaceholder": "Introduce el texto que quieres evaluar …",
+    "simulator.purpose": "Finalidad",
+    "simulator.purposeNone": "Sin finalidad",
+    "simulator.riskTier": "Forzar el nivel de riesgo",
+    "simulator.riskNone": "Sin sustitución",
+    "simulator.tool": "Herramienta (opcional)",
+    "simulator.requireApproval": "Exigir aprobación",
+    "simulator.recordAudit": "Registrar evento de auditoría con hash",
+    "simulator.run": "Simular",
+    "simulator.running": "Simulando …",
+    "simulator.resultTitle": "Resultado",
+    "simulator.blocked": "Bloqueado",
+    "simulator.allowed": "Permitido",
+    "simulator.approvalRequired": "Aprobación obligatoria",
+    "simulator.yes": "Sí",
+    "simulator.no": "No",
+    "simulator.redactionCount": "Marcadores de PII",
+    "simulator.redactedPreview": "Vista previa redactada",
+    "simulator.legalRefs": "Referencias jurídicas",
+    "simulator.ruleIds": "Reglas activadas",
+    "simulator.category": "Categoría",
+    "simulator.risk": "Nivel de riesgo",
+    "simulator.notice": "Aviso de transparencia (art. 50)",
+    "simulator.toolDecision": "Decisión sobre la herramienta",
+    "simulator.exceptions": "Excepciones documentadas (art. 6, apdo. 3)",
+    "simulator.recorded": "Auditoría registrada",
+    "simulator.auditSeq": "Secuencia de auditoría",
+    "simulator.policyVersion": "Versión de la política",
+    "simulator.promptRequired": "Introduce un texto o una herramienta.",
+    "simulator.empty": "Aún no hay resultados.",
+    "simulator.sample": "Cargar escenario de ejemplo",
+    "simulator.sampleNone": "Elige un escenario …",
+    "simulator.sampleProhibited": "Prohibido: evaluación social",
+    "simulator.sampleRecruitment": "Alto riesgo: selección de candidatos (cribado de CV)",
+    "simulator.sampleCredit": "Alto riesgo: evaluación de solvencia bancaria",
+    "simulator.sampleSupport": "Chatbot de clientes con datos personales",
+    "simulator.sampleSynthetic": "Divulgación de contenido sintético",
+    "approvals.title": "Aprobaciones humanas",
+    "approvals.description": "Tickets de aprobación pendientes y decididos conforme al art. 14 del Reglamento de IA.",
+    "approvals.filter": "Estado",
+    "approvals.riskFilter": "Nivel de riesgo",
+    "approvals.all": "Todos",
+    "approvals.pending": "Pendiente",
+    "approvals.approved": "Aprobado",
+    "approvals.rejected": "Rechazado",
+    "approvals.empty": "No hay tickets de aprobación.",
+    "approvals.ticket": "Ticket",
+    "approvals.action": "Acción",
+    "approvals.source": "Origen",
+    "approvals.risk": "Riesgo",
+    "approvals.created": "Creado el",
+    "approvals.reviewer": "ID del revisor",
+    "approvals.reviewerPlaceholder": "p. ej. dpo@example.com",
+    "approvals.rationale": "Justificación",
+    "approvals.rationalePlaceholder": "Motivo de la decisión",
+    "approvals.approve": "Aprobar",
+    "approvals.reject": "Rechazar",
+    "approvals.rationaleRequired": "Se requiere una justificación para rechazar un ticket.",
+    "approvals.reviewerRequired": "Introduce un ID de revisor.",
+    "approvals.decision": "Decisión",
+    "approvals.decidedAt": "Decidido el",
+    "approvals.decidedBy": "Decidido por",
+    "approvals.details": "Detalles",
+    "approvals.open": "Abrir detalles",
+    "approvals.close": "Cerrar",
+    "approvals.drawerTitle": "Ticket de aprobación",
+    "risk.prohibited": "Prohibido",
+    "risk.high_risk": "Alto riesgo",
+    "risk.limited_risk": "Riesgo limitado",
+    "risk.minimal_risk": "Riesgo mínimo",
+    "reports.verifyTitle": "Verificar cadena de auditoría",
+    "reports.verifyHint": "Recalcula toda la cadena de hash SHA-256.",
+    "reports.verify": "Verificar cadena",
+    "reports.verifyOk": "Válida · {events} eventos · cabeza {head}",
+    "reports.verifyFail": "No válida en la secuencia {seq}: {detail}",
+    "reports.metricsTitle": "Instantánea de métricas",
+    "reports.metricsHint": "Contadores en vivo del endpoint de Prometheus.",
+    "reports.metricsRefresh": "Cargar métricas",
+    "reports.metricsEmpty": "No hay métricas disponibles.",
+    "reports.metricsUnavailable": "No se pudieron cargar las métricas: {detail}",
+    "reports.bundleTitle": "Paquete de evidencias de cumplimiento",
+    "reports.bundleHint": "Un único ZIP con manifiesto y sumas de verificación, borrador del anexo IV, registro de finalidades, prueba de auditoría, CBOM, lista FRIA y descargo de responsabilidad. Solo para este inquilino.",
+    "reports.bundleDownload": "Descargar paquete de evidencias (ZIP)",
+    "reports.bundleDownloading": "Creando el paquete de evidencias …",
+    "reports.bundleDone": "Paquete de evidencias descargado ({size} KB).",
+    "reports.inventoryTitle": "Inventario del sistema de IA",
+    "reports.inventoryHint": "Resumen del anexo IV: política, adaptadores, finalidades, auditoría, aprobaciones.",
+    "reports.inventoryJson": "JSON",
+    "reports.inventoryMd": "Markdown",
+    "reports.exportTitle": "Exportación de la auditoría",
+    "reports.exportHint": "Extracto con hash de la cadena de auditoría y estado de verificación.",
+    "reports.auditExportJson": "JSON",
+    "reports.auditExportMd": "Markdown",
+    "reports.cbomTitle": "Inventario criptográfico (CBOM)",
+    "reports.cbomHint": "CBOM CycloneDX de pqc-cbom-scan.",
+    "reports.cbom": "CBOM JSON",
+    "reports.downloading": "Descargando …",
+    "reports.downloadDone": "{name} descargado.",
+    "reports.downloadFailed": "Error de descarga: {detail}",
+    "metrics.requests": "Peticiones API",
+    "metrics.compliance": "Peticiones de cumplimiento",
+    "metrics.art5": "Bloqueos art. 5",
+    "metrics.hitlPending": "Aprobaciones pendientes",
+    "metrics.hitlDecisions": "Decisiones de aprobación",
+    "metrics.piiRedactions": "Redacciones de PII",
+    "metrics.ragVerdicts": "Veredictos del control RAG",
+    "metrics.upstreamLatency": "Llamadas ascendentes",
+    "metrics.authRejections": "Rechazos de autenticación",
+    "metrics.rateLimited": "Rechazos por límite de peticiones",
+    "footer.note": "Capa técnica de aplicación y evidencia. No es asesoramiento jurídico ni certificación regulatoria.",
+    "error.loadFailed": "No se pudieron cargar los datos: {detail}",
+    "error.actionFailed": "La acción falló: {detail}",
+    "error.unauthorized": "Se requiere autenticación o la clave no es válida.",
+    "toast.decided": "El ticket {ticket} se ha actualizado.",
+    "toast.signedOut": "Sesión cerrada.",
+    "overview.scorecardTitle": "Panel ejecutivo",
+    "overview.scorecardSubtitle": "Situación de cumplimiento en vivo desde los endpoints reales de la pasarela",
+    "overview.kpiArt5": "Bloqueos art. 5",
+    "overview.kpiPending": "Aprobaciones pendientes",
+    "overview.kpiDecided": "Decisiones de aprobación",
+    "overview.kpiPii": "Redacciones de PII",
+    "overview.kpiRag": "Bloqueos del control RAG",
+    "overview.kpiEvents": "Eventos de auditoría",
+    "overview.riskChartTitle": "Distribución por nivel de riesgo",
+    "overview.hitlChartTitle": "Desglose de aprobaciones humanas",
+    "overview.ragChartTitle": "Veredictos de anclaje RAG",
+    "overview.noTraffic": "Aún no hay tráfico de cumplimiento",
+    "overview.verdictPassed": "Superado",
+    "overview.verdictFailed": "Fallido",
+    "overview.verdictFailedOpen": "Fail-open",
+    "overview.adaptersMatrixTitle": "Matriz de estado de adaptadores",
+    "overview.quickActionsTitle": "Acciones rápidas",
+    "overview.quickSample": "Ejecutar escenario de ejemplo",
+    "overview.quickVerify": "Verificar cadena de auditoría",
+    "overview.quickBundle": "Descargar paquete de evidencias",
+    "overview.quickRopa": "Exportar RoPA (RGPD art. 30)",
+    "overview.installed": "Instalado",
+    "overview.missing": "Ausente"
   }
 };
 
@@ -598,6 +1075,16 @@ function setKey(value) {
   } catch (_) {
     return;
   }
+}
+
+async function fetchText(path) {
+  const response = await fetch(path, { headers: { accept: "text/plain", ...authHeaders() } });
+  if (response.status === 401) {
+    handleUnauthorized();
+    throw new Error(t("error.unauthorized"));
+  }
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.text();
 }
 
 async function api(path, options = {}) {
@@ -771,29 +1258,153 @@ async function loadIdentity() {
   renderAuthZone();
 }
 
+function parseMetricSamples(text) {
+  const samples = [];
+  for (const line of text.split("\n")) {
+    if (!line || line.startsWith("#")) continue;
+    const match = line.match(/^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{([^}]*)\})?\s+([0-9eE+.-]+)$/);
+    if (!match) continue;
+    const value = Number(match[3]);
+    if (Number.isNaN(value)) continue;
+    const labels = {};
+    if (match[2]) {
+      for (const pair of match[2].split(",")) {
+        const kv = pair.match(/^\s*([a-zA-Z_][a-zA-Z0-9_]*)="((?:[^"\\]|\\.)*)"\s*$/);
+        if (kv) labels[kv[1]] = kv[2];
+      }
+    }
+    samples.push({ name: match[1], labels, value });
+  }
+  return samples;
+}
+
+function sumMetric(samples, name, filters = {}) {
+  return samples.reduce((total, sample) => {
+    if (sample.name !== name) return total;
+    for (const [key, expected] of Object.entries(filters)) {
+      if (sample.labels[key] !== expected) return total;
+    }
+    return total + sample.value;
+  }, 0);
+}
+
+function metricByLabel(samples, name, label) {
+  const out = {};
+  for (const sample of samples) {
+    if (sample.name !== name) continue;
+    const key = sample.labels[label];
+    if (key) out[key] = (out[key] || 0) + sample.value;
+  }
+  return out;
+}
+
+function barChartSvg(title, rows) {
+  const max = Math.max(1, ...rows.map((row) => row.value));
+  const rowHeight = 30;
+  const height = rows.length * rowHeight + 4;
+  const body = rows
+    .map((row, index) => {
+      const y = index * rowHeight;
+      const width = row.value > 0 ? Math.max(6, Math.round((128 * row.value) / max)) : 0;
+      return `<g>
+        <text x="0" y="${y + 18}" class="chart-label">${esc(row.label)}</text>
+        <rect x="118" y="${y + 6}" width="128" height="14" rx="4" class="chart-track"></rect>
+        <rect x="118" y="${y + 6}" width="${width}" height="14" rx="4" style="fill: ${row.color}"></rect>
+        <text x="254" y="${y + 18}" class="chart-value">${esc(row.value)}</text>
+      </g>`;
+    })
+    .join("");
+  return `<svg class="chart-svg" viewBox="0 0 280 ${height}" role="img" aria-label="${esc(title)}">${body}</svg>`;
+}
+
+function donutChartSvg(title, rows) {
+  const total = rows.reduce((sum, row) => sum + row.value, 0);
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+  const segments = rows
+    .map((row) => {
+      if (!row.value) return "";
+      const length = (row.value / total) * circumference;
+      const segment = `<circle cx="60" cy="60" r="${radius}" fill="none" stroke-width="16" style="stroke: ${row.color}" stroke-dasharray="${length.toFixed(2)} ${(circumference - length).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;
+      offset += length;
+      return segment;
+    })
+    .join("");
+  const legend = rows
+    .map(
+      (row, index) => `<g>
+        <rect x="132" y="${30 + index * 24}" width="10" height="10" rx="2" style="fill: ${row.color}"></rect>
+        <text x="150" y="${40 + index * 24}" class="chart-label">${esc(row.label)}</text>
+        <text x="254" y="${40 + index * 24}" class="chart-value">${esc(row.value)}</text>
+      </g>`
+    )
+    .join("");
+  return `<svg class="chart-svg" viewBox="0 0 280 128" role="img" aria-label="${esc(title)}">
+    <circle cx="60" cy="60" r="${radius}" fill="none" stroke-width="16" class="chart-track"></circle>
+    ${segments}
+    <text x="60" y="65" text-anchor="middle" class="chart-total">${esc(total)}</text>
+    ${legend}
+  </svg>`;
+}
+
+function kpiCards(rows) {
+  return rows
+    .map(
+      (row) => `<div class="kpi">
+        <span class="kpi-label">${esc(row.label)}</span>
+        <span class="kpi-value">${esc(row.value)}</span>
+        ${row.hint ? `<span class="kpi-hint">${esc(row.hint)}</span>` : ""}
+      </div>`
+    )
+    .join("");
+}
+
 async function loadOverview() {
   const facts = el("service-facts");
   const auditFacts = el("audit-facts");
   const badge = el("audit-badge");
   badge.className = "badge badge-neutral";
   badge.textContent = t("badge.loading");
-  try {
-    const [health, verification] = await Promise.all([
-      api("/api/v1/health"),
-      api("/api/v1/audit/verify")
-    ]);
+  const [healthRes, verifyRes, approvalsRes, metricsRes, inventoryRes] = await Promise.allSettled([
+    api("/api/v1/health"),
+    api("/api/v1/audit/verify"),
+    api("/api/v1/approvals?limit=1"),
+    fetchText("/metrics"),
+    api(`/api/v1/reports/inventory?locale=${encodeURIComponent(state.locale)}`)
+  ]);
+  const health = healthRes.status === "fulfilled" ? healthRes.value : null;
+  const verification = verifyRes.status === "fulfilled" ? verifyRes.value : null;
+  const approvals = approvalsRes.status === "fulfilled" ? approvalsRes.value : null;
+  const samples = metricsRes.status === "fulfilled" ? parseMetricSamples(metricsRes.value) : [];
+  const inventory = inventoryRes.status === "fulfilled" ? inventoryRes.value : null;
 
-    facts.innerHTML = factsHtml([
-      [t("facts.service"), esc(health.service)],
-      [t("facts.version"), esc(health.version)],
-      [t("facts.policyHash"), esc(health.policy_hash), true],
-      [t("facts.policyVersion"), esc(health.policy_version || "–")],
-      [t("facts.locales"), esc(health.supported_locales.join(", "))],
-      [t("facts.auditMode"), esc(health.audit_mode)],
-      [t("facts.authMode"), esc(health.auth_mode || "disabled")],
-      [t("facts.rateLimit"), esc(health.rate_limit_enabled === false ? t("simulator.no") : t("simulator.yes"))]
-    ]);
+  if (!health) {
+    const reason = healthRes.status === "rejected" ? healthRes.reason.message : "";
+    badge.className = "badge badge-fail";
+    badge.textContent = t("badge.unreachable");
+    facts.innerHTML = `<dt>${esc(t("facts.policyHash"))}</dt><dd>${esc(t("error.loadFailed", { detail: reason }))}</dd>`;
+    auditFacts.innerHTML = "";
+    el("kpi-grid").innerHTML = "";
+    el("chart-risk").innerHTML = `<p class="empty">${esc(t("badge.unreachable"))}</p>`;
+    el("chart-hitl").innerHTML = `<p class="empty">${esc(t("badge.unreachable"))}</p>`;
+    el("chart-rag").innerHTML = `<p class="empty">${esc(t("badge.unreachable"))}</p>`;
+    el("adapter-matrix").innerHTML = "";
+    return;
+  }
 
+  facts.innerHTML = factsHtml([
+    [t("facts.service"), esc(health.service)],
+    [t("facts.version"), esc(health.version)],
+    [t("facts.policyHash"), esc(health.policy_hash), true],
+    [t("facts.policyVersion"), esc(health.policy_version || "–")],
+    [t("facts.locales"), esc(health.supported_locales.join(", "))],
+    [t("facts.auditMode"), esc(health.audit_mode)],
+    [t("facts.authMode"), esc(health.auth_mode || "disabled")],
+    [t("facts.rateLimit"), esc(health.rate_limit_enabled === false ? t("simulator.no") : t("simulator.yes"))]
+  ]);
+
+  if (verification) {
     badge.className = `badge ${verification.valid ? "badge-ok" : "badge-fail"}`;
     badge.textContent = verification.valid ? t("badge.valid") : t("badge.invalid");
     const auditRows = [
@@ -806,26 +1417,86 @@ async function loadOverview() {
       auditRows.push([t("facts.brokenAt"), esc(verification.broken_at_seq)]);
     }
     auditFacts.innerHTML = factsHtml(auditRows);
-
-    el("adapter-body").innerHTML = health.adapters
-      .map(
-        (adapter) => `
-          <tr>
-            <td><strong>${esc(adapter.name)}</strong></td>
-            <td class="mono">${esc(adapter.package)}</td>
-            <td class="mono">${esc(adapter.version || "–")}</td>
-            <td><span class="pill ${adapterStateClass(adapter)}">${esc(adapterState(adapter))}</span></td>
-            <td>${esc(adapter.fail_mode)}</td>
-            <td>${esc(adapter.detail || "–")}</td>
-          </tr>`
-      )
-      .join("");
-  } catch (error) {
+  } else {
     badge.className = "badge badge-fail";
     badge.textContent = t("badge.unreachable");
-    facts.innerHTML = `<dt>${esc(t("facts.policyHash"))}</dt><dd>${esc(t("error.loadFailed", { detail: error.message }))}</dd>`;
     auditFacts.innerHTML = "";
   }
+
+  const counts = (approvals && approvals.counts) || {};
+  const pending = counts.pending ?? sumMetric(samples, "aih_hitl_pending_tickets");
+  const approved = counts.approved ?? sumMetric(samples, "aih_hitl_decisions_total", { decision: "approved" });
+  const rejected = counts.rejected ?? sumMetric(samples, "aih_hitl_decisions_total", { decision: "rejected" });
+  const riskCounts = metricByLabel(samples, "aih_compliance_requests_total", "risk_level");
+  const ragCounts = metricByLabel(samples, "aih_rag_gate_verdicts_total", "verdict");
+  const art5 = sumMetric(samples, "aih_art5_blocks_total");
+  const pii = sumMetric(samples, "aih_pii_redactions_total");
+  const ragFailed = (ragCounts.failed || 0) + (ragCounts.failed_open || 0);
+  const events = verification ? verification.event_count : (inventory && inventory.audit ? inventory.audit.event_count : 0);
+
+  el("kpi-grid").innerHTML = kpiCards([
+    { label: t("overview.kpiArt5"), value: formatNumber(art5) },
+    { label: t("overview.kpiPending"), value: formatNumber(pending) },
+    {
+      label: t("overview.kpiDecided"),
+      value: formatNumber(approved + rejected),
+      hint: `${t("approvals.approved")}: ${formatNumber(approved)} · ${t("approvals.rejected")}: ${formatNumber(rejected)}`
+    },
+    { label: t("overview.kpiPii"), value: formatNumber(pii) },
+    { label: t("overview.kpiRag"), value: formatNumber(ragFailed) },
+    { label: t("overview.kpiEvents"), value: formatNumber(events) }
+  ]);
+
+  const riskRows = [
+    { label: riskLabel("prohibited"), value: riskCounts.prohibited || 0, color: "var(--danger)" },
+    { label: riskLabel("high_risk"), value: riskCounts.high_risk || 0, color: "var(--chart-high)" },
+    { label: riskLabel("limited_risk"), value: riskCounts.limited_risk || 0, color: "var(--chart-limited)" },
+    { label: riskLabel("minimal_risk"), value: riskCounts.minimal_risk || 0, color: "var(--chart-minimal)" }
+  ];
+  const riskTotal = riskRows.reduce((sum, row) => sum + row.value, 0);
+  el("chart-risk").innerHTML = riskTotal
+    ? barChartSvg(t("overview.riskChartTitle"), riskRows)
+    : `<p class="empty">${esc(t("overview.noTraffic"))}</p>`;
+
+  const hitlRows = [
+    { label: t("approvals.pending"), value: pending, color: "var(--warning)" },
+    { label: t("approvals.approved"), value: approved, color: "var(--success)" },
+    { label: t("approvals.rejected"), value: rejected, color: "var(--danger)" }
+  ];
+  const hitlTotal = hitlRows.reduce((sum, row) => sum + row.value, 0);
+  el("chart-hitl").innerHTML = hitlTotal
+    ? donutChartSvg(t("overview.hitlChartTitle"), hitlRows)
+    : `<p class="empty">${esc(t("overview.noTraffic"))}</p>`;
+
+  const ragRows = [
+    { label: t("overview.verdictPassed"), value: ragCounts.passed || 0, color: "var(--success)" },
+    { label: t("overview.verdictFailed"), value: ragCounts.failed || 0, color: "var(--danger)" },
+    { label: t("overview.verdictFailedOpen"), value: ragCounts.failed_open || 0, color: "var(--warning)" }
+  ];
+  const ragTotal = ragRows.reduce((sum, row) => sum + row.value, 0);
+  el("chart-rag").innerHTML = ragTotal
+    ? barChartSvg(t("overview.ragChartTitle"), ragRows)
+    : `<p class="empty">${esc(t("overview.noTraffic"))}</p>`;
+
+  const adapters = health.adapters || (inventory && inventory.adapters) || [];
+  el("adapter-matrix").innerHTML = adapters
+    .map(
+      (adapter) => `<div class="adapter-card">
+        <div class="adapter-head">
+          <strong>${esc(adapter.name)}</strong>
+          <span class="pill ${adapterStateClass(adapter)}">${esc(
+            adapter.installed ? t("overview.installed") : t("overview.missing")
+          )}</span>
+        </div>
+        <div class="mono">${esc(adapter.package)}</div>
+        <div class="adapter-meta">
+          <span>${esc(t("table.version"))}: ${esc(adapter.version || "–")}</span>
+          <span>${esc(t("table.failMode"))}: ${esc(adapter.fail_mode)}</span>
+        </div>
+        ${adapter.detail ? `<p class="muted adapter-detail">${esc(adapter.detail)}</p>` : ""}
+      </div>`
+    )
+    .join("");
 }
 
 async function loadPurposes() {
@@ -1288,6 +1959,14 @@ async function downloadBundle() {
   }
 }
 
+async function quickRunSample() {
+  showTab("simulator");
+  await loadPurposes();
+  el("sim-sample").value = "credit";
+  applySimSample();
+  await runSimulation({ preventDefault() {} });
+}
+
 function showTab(tab) {
   state.tab = tab;
   document.querySelectorAll(".tab").forEach((button) => {
@@ -1324,6 +2003,12 @@ function bindEvents() {
   el("verify-audit").addEventListener("click", verifyAudit);
   el("metrics-refresh").addEventListener("click", loadMetrics);
   el("download-bundle").addEventListener("click", downloadBundle);
+  el("quick-sample").addEventListener("click", quickRunSample);
+  el("quick-verify").addEventListener("click", () => {
+    showTab("reports");
+    verifyAudit();
+  });
+  el("quick-bundle").addEventListener("click", downloadBundle);
 
   el("auth-zone").addEventListener("click", (event) => {
     if (event.target.closest("#signout")) signOut();
@@ -1423,6 +2108,13 @@ function bindEvents() {
 }
 
 async function init() {
+  const params = new URLSearchParams(window.location.search);
+  const queryLocale = params.get("lang");
+  if (queryLocale && I18N[queryLocale]) state.locale = queryLocale;
+  const queryTheme = params.get("theme");
+  if (queryTheme === "light" || queryTheme === "dark") state.theme = queryTheme;
+  const queryTab = params.get("tab");
+  if (queryTab && document.querySelector(`.tab[data-tab="${queryTab}"]`)) state.tab = queryTab;
   applyTheme();
   applyStaticLabels();
   el("approval-filter").value = state.approvalFilter;
@@ -1441,7 +2133,19 @@ async function init() {
     return;
   }
   await loadIdentity();
-  showTab(state.tab);
+  const querySample = params.get("sample");
+  if (querySample && SIM_SAMPLES[querySample]) {
+    showTab("simulator");
+    await loadPurposes();
+    el("sim-sample").value = querySample;
+    applySimSample();
+    await runSimulation({ preventDefault() {} });
+  } else if (params.get("verify") === "1") {
+    showTab("reports");
+    await verifyAudit();
+  } else {
+    showTab(state.tab);
+  }
 }
 
 document.addEventListener("DOMContentLoaded", init);

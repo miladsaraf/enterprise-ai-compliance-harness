@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from compliance_harness.config import BUNDLE_API_VERSION, PolicyConfig
 from compliance_harness.core.classifier import RiskClassifier
 from compliance_harness.core.exceptions import ConfigError
+from compliance_harness.plugins import RulePluginRegistry
 
 
 class BundleMetadata(BaseModel):
@@ -103,8 +104,9 @@ def _diff_values(old: Any, new: Any, path: str, out: list[dict[str, Any]]) -> No
 class TenantPolicyRegistry:
     """Resolves the effective policy and classifier for a tenant (base policy + tenant override)."""
 
-    def __init__(self, base: PolicyConfig) -> None:
+    def __init__(self, base: PolicyConfig, *, plugins: RulePluginRegistry | None = None) -> None:
         self._base = base
+        self._plugins = plugins
         self._cache: dict[str, tuple[PolicyConfig, RiskClassifier]] = {}
 
     @property
@@ -142,6 +144,7 @@ class TenantPolicyRegistry:
             policy.rules,
             default_risk_level=policy.default_risk_level,
             default_legal_reference=policy.default_legal_reference,
+            plugins=self._plugins,
         )
         self._cache[key] = (policy, classifier)
         return policy, classifier

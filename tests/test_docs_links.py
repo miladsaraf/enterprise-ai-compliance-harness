@@ -78,8 +78,46 @@ def test_readmes_have_pypi_quickstart_badges_and_entry_points() -> None:
         assert "examples/" in text, readme_name
     english = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     assert "docs/assets/banner.svg" in english
+    assert "docs/assets/console-overview-light.png" in english
+    assert "docs/assets/console-overview-dark.png" in english
+    assert "docs/assets/console-simulator.png" in english
+    assert "docs/assets/console-audit.png" in english
     docs_index = (REPO_ROOT / "docs" / "index.md").read_text(encoding="utf-8")
     assert "assets/banner.svg" in docs_index
+    assert "assets/console-overview-light.png" in docs_index
+    assert "assets/architecture.svg" in docs_index
+
+
+LIVE_DEMO_URL = "https://miladsaraf.github.io/enterprise-ai-compliance-harness/playground/"
+
+
+def test_live_demo_links_and_visual_assets() -> None:
+    for readme_name in README_FILES:
+        top = "\n".join((REPO_ROOT / readme_name).read_text(encoding="utf-8").splitlines()[:16])
+        assert LIVE_DEMO_URL in top, f"{readme_name} does not link the live interactive demo near the top"
+    docs_index = (REPO_ROOT / "docs" / "index.md").read_text(encoding="utf-8")
+    assert LIVE_DEMO_URL in docs_index
+    playground = (REPO_ROOT / "docs" / "playground.md").read_text(encoding="utf-8")
+    assert LIVE_DEMO_URL in playground
+    assert "assets/playground.html" in playground
+    for asset in (
+        "console-overview-light.png",
+        "console-overview-dark.png",
+        "console-simulator.png",
+        "console-audit.png",
+        "architecture.svg",
+        "social-preview.svg",
+        "playground.html",
+        "playground.css",
+        "playground.js",
+    ):
+        assert (REPO_ROOT / "docs" / "assets" / asset).is_file(), f"missing docs/assets/{asset}"
+    assert (REPO_ROOT / "docs" / "openapi.json").is_file()
+    assert (REPO_ROOT / "clients" / "typescript" / "client.ts").is_file()
+    mkdocs_text = (REPO_ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+    assert "Interactive Demo: playground.md" in mkdocs_text
+    social = (REPO_ROOT / "docs" / "assets" / "social-preview.svg").read_text(encoding="utf-8")
+    assert 'width="1280"' in social and 'height="640"' in social
 
 
 def test_citation_version_matches_package_version() -> None:

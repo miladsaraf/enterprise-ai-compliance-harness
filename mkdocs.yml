@@ -30,6 +30,7 @@ theme:
 
 nav:
   - Home: index.md
+  - Interactive Demo: playground.md
   - Architecture: architecture.md
   - EU AI Act Mapping: eu-ai-act-mapping.md
   - Security and RBAC: security-and-rbac.md

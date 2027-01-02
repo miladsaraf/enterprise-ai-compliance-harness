@@ -2,6 +2,8 @@
 
 # Enterprise AI Compliance Harness
 
+> **Prueba la demo interactiva en tu navegador:** [Interactive Compliance Demo](https://miladsaraf.github.io/enterprise-ai-compliance-harness/playground/) — cinco escenarios del Reglamento de IA, clasificación determinista, comparación de redacción y restauración de PII y cadena de auditoría SHA-256 con botón de alteración. Sin instalación, cuenta ni servidor.
+
 [![CI](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml)
 [![Release](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/release.yml/badge.svg)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/releases/latest)
 [![Docs](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/docs.yml/badge.svg)](https://miladsaraf.github.io/enterprise-ai-compliance-harness/)
@@ -73,9 +75,9 @@ El cliente, la consola o el SDK atraviesan el middleware de seguridad (autentica
 
 ---
 
-## Contenido de la v1.2.0
+## Contenido de la v1.3.0
 
-**Novedades de la v1.2.0:** `ai-harness demo` (demostración sin claves ni red), cinco paquetes de políticas sectoriales validados en [`policies/`](policies/README.md), ejemplos de integración en [`examples/`](examples/), servidor MCP integrado (`ai-harness mcp-serve`), webhooks de alerta firmados (`art5.blocked`, `hitl.pending`, `audit.tamper_detected`), RoPA del art. 30 del RGPD (`GET /api/v1/reports/ropa`, `ai-harness report ropa`, `ropa_article30.json` en el paquete de evidencia) y firma Cosign sin clave de la imagen GHCR.
+**Novedades de la v1.3.0:** panel ejecutivo como vista de inicio de la consola con gráficos SVG integrados, matriz de estado de los 5 adaptadores y acciones rápidas; paridad completa en 5 idiomas (DE/EN/FR/IT/ES/IT/ES); demo interactiva sin servidor en https://miladsaraf.github.io/enterprise-ai-compliance-harness/playground/; capturas reales de la consola, diagrama de arquitectura y vista previa social; esquema OpenAPI exportado (`docs/openapi.json`), cliente TypeScript (`clients/typescript/`) y SDK de plugins de reglas (`compliance_harness.plugins`) con aislamiento seguro de errores. Se mantienen las funciones de la v1.2.0: `ai-harness demo`, cinco paquetes de políticas sectoriales en [`policies/`](policies/README.md), ejemplos en [`examples/`](examples/), servidor MCP (`ai-harness mcp-serve`), webhooks de alerta firmados, RoPA del art. 30 del RGPD y firma Cosign de la imagen GHCR.
 
 | Área | Capacidad |
 | --- | --- |
@@ -88,7 +90,7 @@ El cliente, la consola o el SDK atraviesan el middleware de seguridad (autentica
 | Gobernanza de herramientas | `POST /api/v1/tools/evaluate` devuelve `ALLOW`, `BLOCK` o `REQUIRE_APPROVAL`; los argumentos se redactan antes de almacenarse |
 | Evidencia | Paquete de evidencia de cumplimiento firmado (`GET /api/v1/reports/bundle`, `ai-harness report bundle/verify-bundle`): manifiesto, borrador del anexo IV, registro art. 49, cadena de auditoría con prueba, CBOM, lista FRIA, aviso legal; la verificación rechaza archivos no listados, entradas duplicadas, archivos sobredimensionados y path traversal |
 | Auditoría | Cadena de hash SHA-256 segura en concurrencia con firmas HMAC opcionales, aislamiento por inquilino, endpoint y CLI de verificación; si el cliente corta a mitad del flujo se registra un evento `stream_aborted` y la cadena sigue siendo válida |
-| Consola | Consola web europea sin build en `/console`: inicio de sesión, insignia de rol e inquilino, simulador de políticas con **escenarios de ejemplo** en un clic, filtros y ficha de aprobación, decisiones, pestaña de auditoría y evidencia, DE/EN/FR, tema claro/oscuro |
+| Consola | Consola web europea sin build en `/console`: inicio de sesión, insignia de rol e inquilino, simulador de políticas con **escenarios de ejemplo** en un clic, filtros y ficha de aprobación, decisiones, pestaña de auditoría y evidencia, DE/EN/FR/IT/ES, tema claro/oscuro |
 | Playground | Space de Gradio autónomo en `hf_space/` (sin LLM y sin clave de API): clasificador determinista del Reglamento de IA con escenarios europeos, vista previa de redacción en directo, simulación de políticas y demostración de cadena de hash con botón de manipulación funcional |
 | Observabilidad | `/metrics` de Prometheus (sin indicaciones, datos personales ni ID de inquilino en las etiquetas), trazas de OpenTelemetry, registros JSON estructurados |
 | Persistencia | SQLite (sin configuración) o PostgreSQL 16 mediante SQLAlchemy asíncrono y migraciones de Alembic |
@@ -127,7 +129,7 @@ Cinco paquetes complementarios son extras opcionales (`pii`, `rag`, `hitl`, `pqc
 - **Simulador de políticas:** carga un escenario de ejemplo con un clic y ejecuta la clasificación, la vista previa de redacción y las decisiones art. 14/50 sin llamar al modelo.
 - **Aprobaciones:** filtra por estado y nivel de riesgo, abre la ficha de detalle, aprueba o rechaza con motivación.
 - **Auditoría y evidencia:** verifica la cadena de auditoría, actualiza una instantánea de `/metrics` y descarga el paquete de evidencia firmado en ZIP.
-- **Idiomas y tema:** DE/EN/FR con pruebas automáticas de paridad de claves de traducción, modo claro y oscuro.
+- **Idiomas y tema:** DE/EN/FR/IT/ES con pruebas automáticas de paridad de claves de traducción, modo claro y oscuro.
 
 ---
 

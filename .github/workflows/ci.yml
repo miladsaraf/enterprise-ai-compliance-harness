@@ -45,6 +45,11 @@ jobs:
           helm lint charts/enterprise-ai-compliance-harness
           helm template compliance charts/enterprise-ai-compliance-harness > /dev/null
 
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/compliance_harness/console/app.js
+          node --check docs/assets/playground.js
+
       - name: Lint
         run: .venv/bin/ruff check .
 

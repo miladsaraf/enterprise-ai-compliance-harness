@@ -2,6 +2,8 @@
 
 # Enterprise AI Compliance Harness
 
+> **Interaktive Demo direkt im Browser:** [Interactive Compliance Demo](https://miladsaraf.github.io/enterprise-ai-compliance-harness/playground/) — fünf Szenarien der KI-Verordnung, deterministische Klassifikation, PII-Redaktions- und Wiederherstellungsvergleich sowie eine SHA-256-Audit-Kette mit Manipulationsknopf. Ohne Installation, Konto oder Server.
+
 [![CI](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml)
 [![Release](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/release.yml/badge.svg)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/releases/latest)
 [![Docs](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/docs.yml/badge.svg)](https://miladsaraf.github.io/enterprise-ai-compliance-harness/)
@@ -73,9 +75,9 @@ Client, Konsole oder SDK durchlaufen die Security-Middleware (Authentifizierung,
 
 ---
 
-## Funktionsumfang von v1.2.0
+## Funktionsumfang von v1.3.0
 
-**Neu in v1.2.0:** `ai-harness demo` (Demo ohne Schlüssel und ohne Netzwerk), fünf validierte Branchen-Richtlinienpakete in [`policies/`](policies/README.md), Integrationsbeispiele in [`examples/`](examples/), integrierter MCP-Server (`ai-harness mcp-serve`), signierte Alarm-Webhooks (`art5.blocked`, `hitl.pending`, `audit.tamper_detected`), GDPR-Art.-30-RoPA (`GET /api/v1/reports/ropa`, `ai-harness report ropa`, `ropa_article30.json` im Evidenzpaket) und schlüssellose Cosign-Signatur des GHCR-Images.
+**Neu in v1.3.0:** Executive Scorecard als Startansicht der Konsole mit Inline-SVG-Diagrammen, 5-Adapter-Statusmatrix und Schnellaktionen; vollständige 5-Sprachen-Parität (DE/EN/FR/IT/ES/IT/ES); serverlose interaktive Browser-Demo unter https://miladsaraf.github.io/enterprise-ai-compliance-harness/playground/; echte Screenshots der Konsole, Architekturdiagramm und Social-Preview; exportiertes OpenAPI-Schema (`docs/openapi.json`), TypeScript-Client (`clients/typescript/`) und Rule-Plugin-SDK (`compliance_harness.plugins`) mit sicherer Fehlerisolierung. Die Funktionen aus v1.2.0 bleiben erhalten: `ai-harness demo`, fünf Branchen-Richtlinienpakete in [`policies/`](policies/README.md), Integrationsbeispiele in [`examples/`](examples/), MCP-Server (`ai-harness mcp-serve`), signierte Alarm-Webhooks, GDPR-Art.-30-RoPA und Cosign-Signatur des GHCR-Images.
 
 | Bereich | Funktion |
 | --- | --- |
@@ -88,7 +90,7 @@ Client, Konsole oder SDK durchlaufen die Security-Middleware (Authentifizierung,
 | Tool-Governance | `POST /api/v1/tools/evaluate` liefert `ALLOW`, `BLOCK` oder `REQUIRE_APPROVAL`; Argumente werden vor der Speicherung redigiert |
 | Evidenz | Signiertes Compliance-Evidenzpaket (`GET /api/v1/reports/bundle`, `ai-harness report bundle/verify-bundle`): Manifest, Annex-IV-Entwurf, Art.-49-Register, Audit-Kette mit Nachweis, CBOM, FRIA-Checkliste, Haftungsausschluss; die Prüfung lehnt nicht gelistete Dateien, doppelte Einträge, übermäßige Archive und Pfadmanipulation ab |
 | Audit | Nebenläufigkeitssichere SHA-256-Hashkette mit optionalen HMAC-Signaturen, Mandantentrennung, Verifikations-Endpunkt und CLI; bricht ein Client mitten im Stream ab, wird ein `stream_aborted`-Ereignis geschrieben und die Kette bleibt gültig |
-| Konsole | Build-freie europäische Web-Konsole unter `/console`: Anmeldung, Rollen-/Mandantenanzeige, Richtlinien-Simulator mit **Beispielszenarien** per Klick, Freigabefilter/Detailansicht/Entscheidungen, Audit-&-Evidenz-Tab, DE/EN/FR, hell/dunkel |
+| Konsole | Build-freie europäische Web-Konsole unter `/console`: Anmeldung, Rollen-/Mandantenanzeige, Richtlinien-Simulator mit **Beispielszenarien** per Klick, Freigabefilter/Detailansicht/Entscheidungen, Audit-&-Evidenz-Tab, DE/EN/FR/IT/ES, hell/dunkel |
 | Playground | Eigenständiger Gradio-Space in `hf_space/` (kein LLM, kein API-Schlüssel): deterministischer KI-Verordnungs-Klassifikator mit europäischen Beispielszenarien, Live-PII-Vorschau, Richtliniensimulation und Hashketten-Demo mit funktionierender Manipulations-Schaltfläche |
 | Observability | Prometheus `/metrics` (keine Prompts, PII oder Mandanten-IDs in Labels), OpenTelemetry-Traces, strukturierte JSON-Logs |
 | Persistenz | SQLite (ohne Einrichtung) oder PostgreSQL 16 über async SQLAlchemy und Alembic-Migrationen |
@@ -127,7 +129,7 @@ Fünf Begleitpakete sind optionale Extras (`pii`, `rag`, `hitl`, `pqc`, `edge`, 
 - **Richtlinien-Simulator:** Beispielszenario per Klick laden und deterministisch klassifizieren, PII-Vorschau sowie Art.-14/50-Entscheidungen ohne Modellaufruf.
 - **Freigaben:** Filter nach Status und Risikoklasse, Detailansicht, Genehmigen oder Ablehnen mit Begründung.
 - **Audit und Evidenz:** Hashkette prüfen, `/metrics`-Momentaufnahme laden, signiertes Evidenzpaket als ZIP herunterladen.
-- **Sprachen und Design:** DE/EN/FR mit automatischen Paritätstests der Übersetzungsschlüssel, heller und dunkler Modus.
+- **Sprachen und Design:** DE/EN/FR/IT/ES mit automatischen Paritätstests der Übersetzungsschlüssel, heller und dunkler Modus.
 
 ---
 

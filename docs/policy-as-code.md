@@ -78,6 +78,47 @@ rules:
 
 Tool rules use `tool_pattern` (compiled regex) with `decision: ALLOW | BLOCK | REQUIRE_APPROVAL`, a risk level and a reason. `high_risk_decision` defines the fallback for high-risk calls without an explicit rule.
 
+## Rule Plugin SDK
+
+`compliance_harness.plugins` adds deterministic custom rules to the classifier without changing YAML policies. A plugin implements the `RulePlugin` protocol (`plugin_id` plus `evaluate(text)`) and returns `PluginRuleMatch` records. Matches merge with YAML matches for risk escalation, legal references and audit metadata. Built-in YAML rule IDs always take precedence, and invalid matches, plugin exceptions and broken entry points are logged and skipped so a plugin failure cannot break requests.
+
+```python
+from compliance_harness.config import PolicyConfig
+from compliance_harness.core.classifier import RiskClassifier
+from compliance_harness.plugins import PluginRuleMatch, RulePluginRegistry
+
+class SecretProjectPlugin:
+    plugin_id = "secret-project"
+
+    def evaluate(self, text: str):
+        if "secret project" in text.lower():
+            return (
+                PluginRuleMatch(
+                    rule_id="custom_secret_project",
+                    risk_level="high_risk",
+                    category="custom_governance",
+                    legal_reference="Internal AI Governance Policy §4",
+                    description="Classified project requires human approval.",
+                    matched_terms=("secret project",),
+                ),
+            )
+        return ()
+
+registry = RulePluginRegistry()
+registry.register(SecretProjectPlugin())
+classifier = RiskClassifier(PolicyConfig.load("config.yaml").rules, plugins=registry)
+assert classifier.classify("Summarise the secret project plan.").risk_level == "high_risk"
+```
+
+To register plugins without code changes at startup, publish an entry point in the `compliance_harness.rules` group that resolves to a plugin instance or a zero-argument factory:
+
+```toml
+[project.entry-points."compliance_harness.rules"]
+secret-project = "my_package.rules:SecretProjectPlugin"
+```
+
+`ai-harness serve`, `ai-harness demo`, `ai-harness inspect` and the built-in simulator discover this entry-point group automatically via `load_entry_point_plugins()`. `RulePluginRegistry` also supports explicit `register`, `unregister`, `plugin_ids` and `evaluate` calls for embedding and tests. Plugins must be pure and synchronous: return matches without network access, model calls or side effects. Evidence packs and policy hashes continue to cover the YAML policy; record plugin versions in your change-management process.
+
 ## Art. 6(3) documented exceptions
 
 Purposes and policy entries carry `documented_exception` records. When a listed high-risk use is exempt under Art. 6(3), record the narrow procedural task, improvement of a completed human activity or pattern detection rationale, the responsible person and the date. Exceptions are evidence, not automatic overrides: the classifier rules and risk tier remain explicit so reviewers can see exactly what was configured.

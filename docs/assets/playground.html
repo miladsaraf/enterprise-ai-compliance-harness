@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Interactive Compliance Demo · Enterprise AI Compliance Harness</title>
+  <link rel="stylesheet" href="playground.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">§</span>
+      <div>
+        <h1 data-i18n="app.title">Interactive Compliance Demo</h1>
+        <p class="subtitle" data-i18n="app.subtitle">Zero-server EU AI Act and GDPR playground</p>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="segmented" role="group" data-i18n-aria-label="controls.language" aria-label="Language">
+        <button type="button" data-locale="en">EN</button>
+        <button type="button" data-locale="de">DE</button>
+        <button type="button" data-locale="fr">FR</button>
+        <button type="button" data-locale="it">IT</button>
+        <button type="button" data-locale="es">ES</button>
+      </div>
+      <button type="button" id="theme-toggle" class="button ghost"></button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <h2 data-i18n="hero.title">Try the compliance pipeline in your browser</h2>
+      <p class="muted" data-i18n="hero.subtitle">Deterministic rules mirror the default policy. No Python, no server, no model call and no data leaves this page.</p>
+    </section>
+
+    <div class="layout">
+      <section class="card" aria-labelledby="scenario-heading">
+        <h2 id="scenario-heading" data-i18n="scenario.title">Scenario</h2>
+        <div id="scenario-list" class="scenario-list" role="group" data-i18n-aria-label="scenario.title"></div>
+        <label class="field">
+          <span data-i18n="scenario.prompt">Prompt</span>
+          <textarea id="prompt" rows="5" maxlength="4000" spellcheck="false"></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" id="run" class="button" data-i18n="scenario.run">Run compliance check</button>
+          <button type="button" id="reset-prompt" class="button ghost" data-i18n="scenario.reset">Reset prompt</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="result-heading">
+        <div class="card-head">
+          <h2 id="result-heading" data-i18n="result.title">Result</h2>
+          <span id="result-pill" class="pill pill-neutral">…</span>
+        </div>
+        <div id="result-body" class="result-body"></div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="audit-heading">
+      <div class="card-head">
+        <div>
+          <h2 id="audit-heading" data-i18n="audit.title">Hash-chained audit trail</h2>
+          <p class="muted" data-i18n="audit.subtitle">Each event stores the previous hash and its own SHA-256 over the canonical payload.</p>
+        </div>
+        <span id="chain-pill" class="pill pill-neutral">…</span>
+      </div>
+      <div class="actions">
+        <button type="button" id="verify-chain" class="button" data-i18n="audit.verify">Verify chain</button>
+        <button type="button" id="tamper-chain" class="button danger" data-i18n="audit.tamper">Tamper entry #1</button>
+        <button type="button" id="reset-chain" class="button ghost" data-i18n="audit.reset">Reset chain</button>
+      </div>
+      <p id="chain-message" class="result" hidden></p>
+      <div class="table-wrap">
+        <table class="data-table" id="audit-table">
+          <thead>
+            <tr>
+              <th data-i18n="audit.seq">Seq</th>
+              <th data-i18n="audit.type">Event</th>
+              <th data-i18n="audit.risk">Risk</th>
+              <th data-i18n="audit.pii">PII</th>
+              <th data-i18n="audit.promptHash">Prompt hash</th>
+              <th data-i18n="audit.eventHash">Event hash</th>
+            </tr>
+          </thead>
+          <tbody id="audit-body"></tbody>
+        </table>
+      </div>
+      <p id="audit-empty" class="empty" hidden data-i18n="audit.empty">No events yet. Run a scenario.</p>
+    </section>
+
+    <p class="footer-note" data-i18n="footer.note">Technical demonstration of deterministic runtime controls. Not legal advice or regulatory certification.</p>
+  </main>
+
+  <script src="playground.js" defer></script>
+</body>
+</html>

@@ -4,6 +4,8 @@
 
 ![Enterprise AI Compliance Harness architecture banner](docs/assets/banner.svg)
 
+> **Try the live interactive demo in your browser:** [Interactive Compliance Demo](https://miladsaraf.github.io/enterprise-ai-compliance-harness/playground/) — five EU AI Act scenarios, deterministic classification, a reversible PII redaction diff and a SHA-256 audit chain with a tamper button. No install, no account and no server required.
+
 [![CI](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/ci.yml)
 [![Release](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/release.yml/badge.svg)](https://github.com/miladsaraf/enterprise-ai-compliance-harness/releases/latest)
 [![Docs](https://github.com/miladsaraf/enterprise-ai-compliance-harness/actions/workflows/docs.yml/badge.svg)](https://miladsaraf.github.io/enterprise-ai-compliance-harness/)
@@ -91,7 +93,25 @@ More detail: [docs/architecture.md](docs/architecture.md). Full documentation si
 
 ---
 
-## What is in v1.2.0
+## Console preview
+
+All screenshots below were captured from `ai-harness demo` with headless Google Chrome at 2x device scale (no mockups, no edits except cropping by viewport).
+
+| Executive Scorecard (light) | Executive Scorecard (dark) |
+| --- | --- |
+| ![Executive Scorecard light](docs/assets/console-overview-light.png) | ![Executive Scorecard dark](docs/assets/console-overview-dark.png) |
+
+| Policy Simulator | Audit & Evidence |
+| --- | --- |
+| ![Policy Simulator](docs/assets/console-simulator.png) | ![Audit and Evidence](docs/assets/console-audit.png) |
+
+Architecture diagram: [docs/assets/architecture.svg](docs/assets/architecture.svg). Social preview: [docs/assets/social-preview.svg](docs/assets/social-preview.svg).
+
+Full documentation site: <https://miladsaraf.github.io/enterprise-ai-compliance-harness/>.
+
+---
+
+## What is in v1.3.0
 
 | Area | Capability |
 | --- | --- |
@@ -106,8 +126,10 @@ More detail: [docs/architecture.md](docs/architecture.md). Full documentation si
 | Tool governance | `POST /api/v1/tools/evaluate` returns `ALLOW`, `BLOCK` or `REQUIRE_APPROVAL`; arguments redacted before storage |
 | Evidence | Signed compliance evidence pack (`GET /api/v1/reports/bundle`, `ai-harness report bundle/verify-bundle`): manifest, Annex IV draft, Art. 49 register, audit chain + proof, CBOM, FRIA checklist, disclaimer; bundle verification rejects unlisted files, duplicate entries, oversized archives and path traversal |
 | Audit | Concurrency-safe SHA-256 hash chain with optional HMAC signatures, tenant scoping, verification endpoint and CLI; mid-stream client aborts append a `stream_aborted` event and keep the chain valid |
-| Console | Zero-build European Web Console at `/console`: sign-in, role/tenant badge, Policy Simulator with one-click EU AI Act **sample scenarios**, approval filters/drawer/decisions, Audit & Evidence tab, DE/EN/FR, light/dark |
-| Playground | Self-contained `hf_space/` Gradio Space (zero LLM, zero API key): deterministic EU AI Act classifier with European sample scenarios, live PII redaction preview, policy simulation and a hash-chain demo with a working tamper button |
+| Console | Zero-build European Web Console at `/console`: **Executive Scorecard** landing tab with inline SVG charts (risk-tier bars, Art. 14 approval donut, RAG verdicts, Art. 5 / PII / audit KPIs), live audit-chain badge, quick actions (sample scenario, verify chain, evidence bundle, GDPR Art. 30 RoPA), 5-adapter health matrix, sign-in, role/tenant badge, Policy Simulator with one-click **sample scenarios**, approval filters/drawer/decisions, Audit & Evidence tab, **DE/EN/FR/IT/ES**, light/dark |
+| Playground | Zero-server [Interactive Compliance Demo](https://miladsaraf.github.io/enterprise-ai-compliance-harness/playground/) and self-contained `hf_space/` Gradio Space (zero LLM, zero API key): deterministic EU AI Act classifier with European sample scenarios, live PII redaction/restore diff, policy simulation and a hash-chain demo with a working tamper button |
+| Ecosystem | Exported contract in [`docs/openapi.json`](docs/openapi.json) with drift test, dependency-free TypeScript client in [`clients/typescript/`](clients/typescript/README.md), **Rule Plugin SDK** (`compliance_harness.plugins`) with protocol, registry, entry-point discovery and safe fallback; YAML policies stay unchanged |
+| Visuals | Real headless-Chrome screenshots captured from `ai-harness demo` in `docs/assets/` (executive scorecard light and dark, policy simulator, audit & evidence), architecture diagram and 1280×640 social preview |
 | Observability | Prometheus `/metrics` (no prompts, PII or tenant IDs in labels), OpenTelemetry traces, structured JSON logs |
 | Persistence | SQLite (zero-setup) or PostgreSQL 16 via async SQLAlchemy + Alembic migrations |
 | Deployment | Multi-stage Dockerfile, Compose stack (Postgres + OTel + Jaeger), Helm chart with non-root read-only container, probes, HPA, PDB, Ingress, Secret refs |
@@ -149,7 +171,7 @@ Validate and run any pack with `ai-harness policy validate policies/banking-eu.y
 Release images are signed keyless with Sigstore Cosign in GitHub Actions. Verify a release tag:
 
 ```bash
-cosign verify ghcr.io/miladsaraf/enterprise-ai-compliance-harness:v1.2.0 \
+cosign verify ghcr.io/miladsaraf/enterprise-ai-compliance-harness:v1.3.0 \
   --certificate-identity-regexp '^https://github\.com/miladsaraf/enterprise-ai-compliance-harness/\.github/workflows/release\.yml@refs/tags/v.*$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```

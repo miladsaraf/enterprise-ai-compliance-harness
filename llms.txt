@@ -2,9 +2,13 @@
 
 > Self-hosted EU AI Act (Regulation (EU) 2024/1689) and GDPR runtime enforcement and evidence gateway. It sits in front of any OpenAI-compatible model endpoint and enforces prohibited-practice blocking (Art. 5), human approval for high-risk use (Art. 14), reversible PII redaction, RAG grounding gates, tool-call governance, transparency disclosure (Art. 50), SSE streaming, signed evidence packs, signed alert webhooks and a tamper-evident SHA-256 hash-chained audit trail.
 
-License: MIT. Author: Milad Saraf <info@miladsaraf.com>. Version: 1.2.0.
+License: MIT. Author: Milad Saraf <info@miladsaraf.com>. Version: 1.3.0.
 Repository: https://github.com/miladsaraf/enterprise-ai-compliance-harness
 Documentation: https://miladsaraf.github.io/enterprise-ai-compliance-harness/
+Interactive browser demo: https://miladsaraf.github.io/enterprise-ai-compliance-harness/playground/
+OpenAPI contract: docs/openapi.json (exported from the live FastAPI app, drift-checked in pytest)
+TypeScript client: clients/typescript/client.ts (dependency-free fetch client)
+Rule Plugin SDK: compliance_harness.plugins (RulePlugin protocol, RulePluginRegistry, entry point group compliance_harness.rules)
 Container image: ghcr.io/miladsaraf/enterprise-ai-compliance-harness (keyless Cosign-signed on release tags)
 Disclaimer: technical runtime enforcement and evidence only; not legal advice, a legal opinion, or a regulatory certification.
 
@@ -29,7 +33,8 @@ Disclaimer: technical runtime enforcement and evidence only; not legal advice, a
 - `GET /api/v1/audit/verify` — hash-chain verification.
 - `GET /api/v1/reports/inventory`, `/audit-export`, `/cbom`, `/ropa`, `/bundle` — Annex IV inventory, hash-only audit export, CycloneDX CBOM, GDPR Art. 30 RoPA, signed evidence pack ZIP.
 - `GET /metrics` — Prometheus metrics (no prompts, PII or tenant IDs in labels).
-- `/console/` — zero-build European Web Console (DE/EN/FR, light/dark, Policy Simulator with sample scenarios, approvals, audit & evidence).
+- `/console/` — zero-build European Web Console (DE/EN/FR/IT/ES, light/dark): Executive Scorecard landing tab with inline SVG charts (risk tiers, Art. 14 approval donut, RAG verdicts, Art. 5/PII/audit KPIs), adapter health matrix, quick actions (sample scenario, verify chain, evidence bundle, GDPR Art. 30 RoPA), Policy Simulator with sample scenarios, approvals, audit & evidence. Deep links support `?lang=&theme=&tab=&sample=&verify=`.
+- `docs/playground.md` + `docs/assets/playground.html` — zero-server interactive browser demo: five EU AI Act scenarios, deterministic classification, PII redaction/restore diff and SHA-256 audit chain with tamper button, five languages, light/dark, no external assets.
 
 ## CLI
 
@@ -74,7 +79,13 @@ Context: Apple M2, 8 CPUs, macOS 27.3 arm64, CPython 3.12.4, 150 iterations afte
 
 - `README.md` (English), `README.de.md`, `README.fr.md`, `README.it.md`, `README.es.md`
 - `docs/assets/banner.svg` — architecture hero banner (light/dark)
+- `docs/assets/architecture.svg` — architecture and evidence-flow diagram
+- `docs/assets/social-preview.svg` — 1280x640 repository social preview
+- `docs/assets/console-overview-light.png`, `console-overview-dark.png`, `console-simulator.png`, `console-audit.png` — headless-Chrome screenshots captured from `ai-harness demo`
+- `docs/playground.md`, `docs/assets/playground.html`, `playground.css`, `playground.js` — zero-server interactive demo
+- `docs/openapi.json` — exported OpenAPI schema with pytest drift check
+- `clients/typescript/client.ts`, `clients/typescript/README.md` — TypeScript client
 - `docs/index.md`, `docs/architecture.md`, `docs/eu-ai-act-mapping.md`, `docs/security-and-rbac.md`
-- `docs/policy-as-code.md`, `docs/deployment.md`, `docs/sdk-and-cli.md`, `docs/benchmarks.md`, `docs/runbook.md`
+- `docs/policy-as-code.md` (including Rule Plugin SDK), `docs/deployment.md`, `docs/sdk-and-cli.md`, `docs/benchmarks.md`, `docs/runbook.md`
 - `hf_space/` — zero-LLM, zero-API-key Gradio playground (classifier, PII preview, policy simulation, hash-chain tamper demo)
 - `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `CITATION.cff`

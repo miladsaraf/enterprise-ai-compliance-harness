@@ -12,6 +12,7 @@ from compliance_harness.core.exceptions import ComplianceError, ConfigError, Inv
 from compliance_harness.db.database import Database
 from compliance_harness.i18n import Translator
 from compliance_harness.main import create_app
+from compliance_harness.plugins import load_entry_point_plugins
 from compliance_harness.services.adapters import build_adapters
 from compliance_harness.services.approvals import ApprovalService
 from compliance_harness.services.evidence import build_evidence_bundle, verify_evidence_bundle
@@ -92,6 +93,7 @@ def _build_classifier(settings: PolicyConfig) -> RiskClassifier:
             settings.rules,
             default_risk_level=settings.default_risk_level,
             default_legal_reference=settings.default_legal_reference,
+            plugins=load_entry_point_plugins(),
         )
     except ConfigError as exc:
         _abort(exc)

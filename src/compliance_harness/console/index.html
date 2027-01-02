@@ -22,6 +22,8 @@
         <button type="button" data-locale="de">DE</button>
         <button type="button" data-locale="en">EN</button>
         <button type="button" data-locale="fr">FR</button>
+        <button type="button" data-locale="it">IT</button>
+        <button type="button" data-locale="es">ES</button>
       </div>
       <button type="button" id="theme-toggle" class="button ghost"></button>
       <button type="button" id="refresh" class="button" data-i18n="actions.refresh">Refresh</button>
@@ -40,34 +42,52 @@
     </nav>
 
     <section class="panel" data-panel="overview">
+      <article class="card scorecard-hero">
+        <div class="card-head">
+          <div>
+            <h2 data-i18n="overview.scorecardTitle">Executive scorecard</h2>
+            <p class="muted" data-i18n="overview.scorecardSubtitle">Live compliance posture from real gateway endpoints</p>
+          </div>
+          <p id="audit-badge" class="badge badge-neutral">…</p>
+        </div>
+        <div id="kpi-grid" class="kpi-grid"></div>
+        <div class="chart-grid">
+          <div class="chart-card">
+            <h3 data-i18n="overview.riskChartTitle">Risk-tier distribution</h3>
+            <div id="chart-risk" class="chart-body"></div>
+          </div>
+          <div class="chart-card">
+            <h3 data-i18n="overview.hitlChartTitle">Human approval breakdown</h3>
+            <div id="chart-hitl" class="chart-body"></div>
+          </div>
+          <div class="chart-card">
+            <h3 data-i18n="overview.ragChartTitle">RAG grounding verdicts</h3>
+            <div id="chart-rag" class="chart-body"></div>
+          </div>
+        </div>
+      </article>
       <div class="grid cards">
         <article class="card">
-          <h2 data-i18n="overview.serviceTitle">Service</h2>
-          <dl id="service-facts" class="facts"></dl>
+          <h2 data-i18n="overview.quickActionsTitle">Quick actions</h2>
+          <div class="quick-actions">
+            <button type="button" id="quick-sample" class="button" data-i18n="overview.quickSample">Run sample scenario</button>
+            <button type="button" id="quick-verify" class="button ghost" data-i18n="overview.quickVerify">Verify audit chain</button>
+            <button type="button" id="quick-bundle" class="button ghost" data-i18n="overview.quickBundle">Download evidence bundle</button>
+            <button type="button" class="button ghost" data-download="/api/v1/reports/ropa" data-filename="ropa.json" data-i18n="overview.quickRopa">Export RoPA (GDPR Art. 30)</button>
+          </div>
         </article>
         <article class="card">
           <h2 data-i18n="overview.auditTitle">Audit chain</h2>
-          <p id="audit-badge" class="badge badge-neutral">…</p>
           <dl id="audit-facts" class="facts"></dl>
+        </article>
+        <article class="card">
+          <h2 data-i18n="overview.serviceTitle">Service &amp; policy</h2>
+          <dl id="service-facts" class="facts"></dl>
         </article>
       </div>
       <article class="card">
-        <h2 data-i18n="overview.adaptersTitle">Adapters</h2>
-        <div class="table-wrap">
-          <table class="data-table" id="adapter-table">
-            <thead>
-              <tr>
-                <th data-i18n="table.adapter">Adapter</th>
-                <th data-i18n="table.package">Package</th>
-                <th data-i18n="table.version">Version</th>
-                <th data-i18n="table.state">State</th>
-                <th data-i18n="table.failMode">Fail mode</th>
-                <th data-i18n="table.detail">Detail</th>
-              </tr>
-            </thead>
-            <tbody id="adapter-body"></tbody>
-          </table>
-        </div>
+        <h2 data-i18n="overview.adaptersMatrixTitle">Adapter health matrix</h2>
+        <div id="adapter-matrix" class="adapter-matrix"></div>
       </article>
     </section>
 
