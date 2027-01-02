@@ -73,6 +73,7 @@ async def test_postgres_app_journey() -> None:
         REPO_ROOT / "config.yaml",
         {
             "service": {"database_url": POSTGRES_URL},
+            "upstream": {"base_url": "http://upstream.test/v1", "default_model": "test-model"},
             "auth": {"mode": "required"},
             "rate_limit": {"enabled": False},
             "adapters": {
